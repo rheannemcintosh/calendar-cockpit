@@ -80,6 +80,7 @@ const mainNavItems: NavItem[] = [
         title: 'Insights',
         href: insights.index(),
         icon: ChartColumn,
+        matchChildren: true,
     },
 ];
 </script>

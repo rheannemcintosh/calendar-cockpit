@@ -11,5 +11,7 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon;
     isActive?: boolean;
+    // Also highlight the item on pages under its href, such as its tabs.
+    matchChildren?: boolean;
     items?: NavItem[];
 };
