@@ -45,7 +45,7 @@ function fakeJevAnswerFor(string $question, string $choice, float $confidence): 
 function assertJevAnswerLogged(string $question, array $state, string $choice, float $confidence): void
 {
     Log::shouldHaveReceived('debug')
-        ->withArgs(fn (string $message, array $context) => $message === 'Jev chose {choice} ({confidence}) for the {question} question.'
+        ->withArgs(fn (string $message, array $context) => $message === "Jev chose {$choice} ({$confidence}) for the {$question} question."
             && $context === [
                 'question' => $question,
                 'state' => $state,
@@ -105,7 +105,8 @@ test('a sub-category answer is logged', function () {
         ->assertExactJson(['sub_category_id' => $dentist->id]);
 
     Log::shouldHaveReceived('debug')
-        ->withArgs(fn (string $message, array $context) => $context['question'] === 'sub_category'
+        ->withArgs(fn (string $message, array $context) => $message === "Jev chose {$dentist->id} (0.95) for the sub_category question."
+            && $context['question'] === 'sub_category'
             && $context['choice'] === (string) $dentist->id
             && $context['confidence'] === 0.95)
         ->once();
@@ -119,7 +120,7 @@ test('an answer that cannot be understood is logged', function () {
         ->assertExactJson(['emoji' => null]);
 
     Log::shouldHaveReceived('debug')
-        ->withArgs(fn (string $message, array $context) => $message === 'Jev gave an answer to the {question} question that could not be understood.'
+        ->withArgs(fn (string $message, array $context) => $message === 'Jev gave an answer to the emoji question that could not be understood.'
             && $context === [
                 'question' => 'emoji',
                 'state' => ['sub_category' => 'Running'],

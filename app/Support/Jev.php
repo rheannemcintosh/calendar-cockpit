@@ -69,9 +69,11 @@ class Jev
 
         // Every answer is logged before the suggesters check it, so an answer
         // they throw away (not confident enough, "none", or not an option)
-        // still shows what Jev said.
+        // still shows what Jev said. The values are written into the message
+        // itself, not left as placeholders, because `artisan pail` shows the
+        // message before the log channels would fill them in.
         if (! is_string($choice) || ! is_numeric($confidence)) {
-            Log::debug('Jev gave an answer to the {question} question that could not be understood.', [
+            Log::debug("Jev gave an answer to the {$question} question that could not be understood.", [
                 'question' => $question,
                 'state' => $state,
                 'answer' => $response->json("answers.{$question}"),
@@ -80,13 +82,15 @@ class Jev
             return null;
         }
 
-        Log::debug('Jev chose {choice} ({confidence}) for the {question} question.', [
+        $confidence = (float) $confidence;
+
+        Log::debug("Jev chose {$choice} ({$confidence}) for the {$question} question.", [
             'question' => $question,
             'state' => $state,
             'choice' => $choice,
-            'confidence' => (float) $confidence,
+            'confidence' => $confidence,
         ]);
 
-        return ['choice' => $choice, 'confidence' => (float) $confidence];
+        return ['choice' => $choice, 'confidence' => $confidence];
     }
 }
