@@ -5,6 +5,7 @@ namespace App\Support;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Asks TypeSafe AI's Jev model one choice question, for the suggesters.
@@ -66,9 +67,25 @@ class Jev
         $choice = $response->json("answers.{$question}.choice");
         $confidence = $response->json("answers.{$question}.confidence");
 
+        // Every answer is logged before the suggesters check it, so an answer
+        // they throw away (not confident enough, "none", or not an option)
+        // still shows what Jev said.
         if (! is_string($choice) || ! is_numeric($confidence)) {
+            Log::debug('Jev gave an answer to the {question} question that could not be understood.', [
+                'question' => $question,
+                'state' => $state,
+                'answer' => $response->json("answers.{$question}"),
+            ]);
+
             return null;
         }
+
+        Log::debug('Jev chose {choice} ({confidence}) for the {question} question.', [
+            'question' => $question,
+            'state' => $state,
+            'choice' => $choice,
+            'confidence' => (float) $confidence,
+        ]);
 
         return ['choice' => $choice, 'confidence' => (float) $confidence];
     }
