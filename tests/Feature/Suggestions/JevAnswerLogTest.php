@@ -38,18 +38,20 @@ function fakeJevAnswerFor(string $question, string $choice, float $confidence): 
 }
 
 /**
- * Assert Jev's answer to a question was logged, with what was sent.
+ * Assert Jev's answer to a question was logged, with what was sent and
+ * the name of the option it chose.
  *
  * @param  array<string, mixed>  $state
  */
-function assertJevAnswerLogged(string $question, array $state, string $choice, float $confidence): void
+function assertJevAnswerLogged(string $message, string $question, array $state, string $choice, ?string $option, float $confidence): void
 {
     Log::shouldHaveReceived('debug')
-        ->withArgs(fn (string $message, array $context) => $message === "Jev chose {$choice} ({$confidence}) for the {$question} question."
+        ->withArgs(fn (string $logged, array $context) => $logged === $message
             && $context === [
                 'question' => $question,
                 'state' => $state,
                 'choice' => $choice,
+                'option' => $option,
                 'confidence' => $confidence,
             ])
         ->once();
@@ -64,21 +66,33 @@ test('an emoji answer is logged with what was sent', function () {
         ->getJson(route('sub-categories.emoji-suggestion', ['name' => 'Running', 'category_id' => $category->id]))
         ->assertExactJson(['emoji' => '🏃']);
 
-    assertJevAnswerLogged('emoji', ['sub_category' => 'Running', 'category' => 'Fitness'], '🏃', 0.98);
+    assertJevAnswerLogged(
+        'Jev chose 🏃 "Running, jogging or cardio" for the emoji question, with 0.98 confidence.',
+        'emoji', ['sub_category' => 'Running', 'category' => 'Fitness'], '🏃', 'Running, jogging or cardio', 0.98,
+    );
 });
 
-test('an emoji answer that is thrown away is still logged', function (string $choice, float $confidence) {
+test('an emoji answer that is thrown away is still logged', function (string $choice, float $confidence, ?string $option, string $message) {
     fakeJevAnswerFor('emoji', $choice, $confidence);
 
     $this->actingAs(User::factory()->create())
         ->getJson(route('sub-categories.emoji-suggestion', ['name' => 'Neurology']))
         ->assertExactJson(['emoji' => null]);
 
-    assertJevAnswerLogged('emoji', ['sub_category' => 'Neurology'], $choice, $confidence);
+    assertJevAnswerLogged($message, 'emoji', ['sub_category' => 'Neurology'], $choice, $option, $confidence);
 })->with([
-    'not confident enough' => ['🧠', 0.31],
-    'none fits' => [EmojiSuggester::NONE, 0.9],
-    'not one of the options' => ['🦄', 1.0],
+    'not confident enough' => [
+        '🧠', 0.31, 'Thinking, brainstorming, learning or mental work',
+        'Jev chose 🧠 "Thinking, brainstorming, learning or mental work" for the emoji question, with 0.31 confidence.',
+    ],
+    'none fits' => [
+        EmojiSuggester::NONE, 0.9, 'None of these emoji fit the sub-category, or the name is not meaningful',
+        'Jev chose none "None of these emoji fit the sub-category, or the name is not meaningful" for the emoji question, with 0.9 confidence.',
+    ],
+    'not one of the options' => [
+        '🦄', 1.0, null,
+        'Jev chose 🦄, not one of the options, for the emoji question, with 1 confidence.',
+    ],
 ]);
 
 test('a category answer is logged', function () {
@@ -90,7 +104,10 @@ test('a category answer is logged', function () {
         ->getJson(route('sub-categories.category-suggestion', ['name' => 'Running']))
         ->assertExactJson(['category_id' => $fitness->id]);
 
-    assertJevAnswerLogged('category', ['sub_category' => 'Running'], (string) $fitness->id, 0.97);
+    assertJevAnswerLogged(
+        "Jev chose {$fitness->id} \"Fitness\" for the category question, with 0.97 confidence.",
+        'category', ['sub_category' => 'Running'], (string) $fitness->id, 'Fitness', 0.97,
+    );
 });
 
 test('a sub-category answer is logged', function () {
@@ -105,8 +122,9 @@ test('a sub-category answer is logged', function () {
         ->assertExactJson(['sub_category_id' => $dentist->id]);
 
     Log::shouldHaveReceived('debug')
-        ->withArgs(fn (string $message, array $context) => $message === "Jev chose {$dentist->id} (0.95) for the sub_category question."
+        ->withArgs(fn (string $message, array $context) => $message === "Jev chose {$dentist->id} \"Health › Dentist\" for the sub_category question, with 0.95 confidence."
             && $context['question'] === 'sub_category'
+            && $context['option'] === 'Health › Dentist'
             && $context['choice'] === (string) $dentist->id
             && $context['confidence'] === 0.95)
         ->once();

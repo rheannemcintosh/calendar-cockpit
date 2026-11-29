@@ -83,14 +83,41 @@ class Jev
         }
 
         $confidence = (float) $confidence;
+        $option = array_key_exists($choice, $criteria) ? self::optionName($criteria[$choice]) : null;
+        $chose = match (true) {
+            ! array_key_exists($choice, $criteria) => "{$choice}, not one of the options,",
+            $option === null => $choice,
+            default => "{$choice} \"{$option}\"",
+        };
 
-        Log::debug("Jev chose {$choice} ({$confidence}) for the {$question} question.", [
+        Log::debug("Jev chose {$chose} for the {$question} question, with {$confidence} confidence.", [
             'question' => $question,
             'state' => $state,
             'choice' => $choice,
+            'option' => $option,
             'confidence' => $confidence,
         ]);
 
         return ['choice' => $choice, 'confidence' => $confidence];
+    }
+
+    /**
+     * A readable name for an option, so the log says what an id or emoji
+     * stands for: the text of a plain option (an emoji's description, or
+     * "none"), the category's name, or the category and sub-category's names.
+     */
+    private static function optionName(mixed $option): ?string
+    {
+        if (is_string($option)) {
+            return $option;
+        }
+
+        if (! is_array($option) || ! is_string($option['category'] ?? null)) {
+            return null;
+        }
+
+        return is_string($option['sub_category'] ?? null)
+            ? "{$option['category']} › {$option['sub_category']}"
+            : $option['category'];
     }
 }
