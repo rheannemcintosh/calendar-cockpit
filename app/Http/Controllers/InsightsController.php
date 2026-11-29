@@ -17,7 +17,8 @@ class InsightsController extends Controller
      * Show the user insights about their calendar: when their first category,
      * sub-category and calendar item were created, and when each category and
      * sub-category was created, oldest first, with the first calendar item
-     * created in each one. Dates are in the user's timezone.
+     * created in each one, and how many sub-categories each category has.
+     * Dates are in the user's timezone.
      */
     public function index(Request $request): Response
     {
@@ -98,6 +99,17 @@ class InsightsController extends Controller
                     'firstCalendarItem' => $calendarItem($firstCalendarItems->get($subCategory->id)),
                 ]),
             ]),
+            // How many sub-categories each category has, most first. Ties keep
+            // the oldest category first, as the sort is stable.
+            'subCategorySplit' => $categories
+                ->map(fn (Category $category): array => [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'colour' => $category->colour,
+                    'count' => $category->subCategories->count(),
+                ])
+                ->sortByDesc('count')
+                ->values(),
         ]);
     }
 }

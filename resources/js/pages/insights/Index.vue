@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import { Plus } from '@lucide/vue';
 import Heading from '@/components/Heading.vue';
 import FirstCalendarItem from '@/components/InsightsFirstCalendarItem.vue';
 import { Button } from '@/components/ui/button';
 import categoriesRoutes from '@/routes/categories';
 import { index } from '@/routes/insights';
-import type { InsightsCategory, InsightsFirsts } from '@/types';
+import type {
+    InsightsCategory,
+    InsightsFirsts,
+    InsightsSubCategoryCount,
+} from '@/types';
 
 defineOptions({
     layout: {
@@ -19,11 +24,22 @@ defineOptions({
     },
 });
 
-defineProps<{
+const props = defineProps<{
     firsts: InsightsFirsts;
     // Oldest first, each with its sub-categories oldest first.
     categories: InsightsCategory[];
+    // Most sub-categories first, ties oldest first.
+    subCategorySplit: InsightsSubCategoryCount[];
 }>();
+
+// The most sub-categories any one category has, so each bar is drawn against
+// the biggest. At least 1 so a split of all zeroes draws no bars.
+const mostSubCategories = computed(() =>
+    Math.max(1, ...props.subCategorySplit.map(({ count }) => count)),
+);
+
+const subCategoriesLabel = (count: number): string =>
+    count === 1 ? '1 sub-category' : `${count} sub-categories`;
 </script>
 
 <template>
@@ -116,6 +132,60 @@ defineProps<{
                     </dd>
                 </div>
             </dl>
+        </section>
+
+        <section aria-labelledby="split-heading" class="space-y-3">
+            <div>
+                <h3 id="split-heading" class="font-medium">
+                    How sub-categories are split across categories
+                </h3>
+                <p class="text-muted-foreground text-sm">
+                    Most sub-categories first
+                </p>
+            </div>
+
+            <p
+                v-if="!subCategorySplit.length"
+                class="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm"
+                data-test="no-split"
+            >
+                Once you have categories, you'll see how many sub-categories
+                each one has here.
+            </p>
+
+            <ul v-else class="divide-y rounded-lg border">
+                <li
+                    v-for="category in subCategorySplit"
+                    :key="category.id"
+                    class="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 px-4 py-2.5 text-sm sm:grid-cols-[minmax(0,14rem)_1fr_auto]"
+                    :title="`${category.name}: ${subCategoriesLabel(category.count)}`"
+                    data-test="split-category"
+                >
+                    <span class="flex min-w-0 items-center gap-2">
+                        <span
+                            class="size-3 shrink-0 rounded-full border border-black/10 dark:border-white/20"
+                            :style="{ backgroundColor: category.colour }"
+                            aria-hidden="true"
+                        />
+                        <span class="truncate">{{ category.name }}</span>
+                    </span>
+                    <span class="bg-muted h-2 rounded-full" aria-hidden="true">
+                        <span
+                            v-if="category.count"
+                            class="bg-primary block h-full rounded-full"
+                            :style="{
+                                width: `${(category.count / mostSubCategories) * 100}%`,
+                            }"
+                        />
+                    </span>
+                    <span class="text-muted-foreground tabular-nums">
+                        <span class="sr-only">{{
+                            subCategoriesLabel(category.count)
+                        }}</span>
+                        <span aria-hidden="true">{{ category.count }}</span>
+                    </span>
+                </li>
+            </ul>
         </section>
 
         <section aria-labelledby="created-heading" class="space-y-3">
