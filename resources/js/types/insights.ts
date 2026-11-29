@@ -37,3 +37,11 @@ export type InsightsCategory = {
     firstCalendarItem: InsightsCalendarItem | null;
     subCategories: InsightsSubCategory[];
 };
+
+// How many sub-categories a category has.
+export type InsightsSubCategoryCount = {
+    id: number;
+    name: string;
+    colour: string;
+    count: number;
+};
