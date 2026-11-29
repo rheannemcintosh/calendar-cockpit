@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\CalendarItem;
 use App\Models\Category;
 use App\Models\SubCategory;
+use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
@@ -13,30 +15,23 @@ use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * The Insights tabs, each showing the user one insight about their calendar
+ * and loading only what it shows.
+ */
 class InsightsController extends Controller
 {
     /**
-     * Show the user insights about their calendar: when their first category,
-     * sub-category and calendar item were created, and when each category and
-     * sub-category was created, oldest first, with the first calendar item
-     * created in each one, how many sub-categories each category has, and how
-     * many calendar items are in each category and sub-category, and how
-     * calendar items are spread across days of the week, months and years.
-     * Created dates are in the user's timezone.
+     * When the user's first category, sub-category and calendar item were
+     * created, and when each category and sub-category was created, oldest
+     * first, with the first calendar item created in each one. Dates are in
+     * the user's timezone.
      */
-    public function index(Request $request): Response
+    public function firsts(Request $request): Response
     {
         $user = $request->user();
         $timezone = $user->localTimezone();
-
-        $categories = $user->categories()
-            ->with(['subCategories' => fn (HasMany $query) => $query
-                ->orderBy('created_at')
-                ->orderBy('id'),
-            ])
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->get();
+        $categories = $this->categories($user);
 
         $firstSubCategory = $categories
             ->flatMap(fn (Category $category) => $category->subCategories)
@@ -59,18 +54,6 @@ class InsightsController extends Controller
             ->unique('sub_category_id')
             ->keyBy('sub_category_id');
 
-        // How many calendar items are in each sub-category, keyed by it.
-        $calendarItemCounts = $user->calendarItems()
-            ->whereNotNull('sub_category_id')
-            ->groupBy('sub_category_id')
-            ->selectRaw('sub_category_id, count(*) as calendar_items')
-            ->pluck('calendar_items', 'sub_category_id')
-            ->map(fn (mixed $count): int => (int) $count);
-
-        // When each calendar item starts, as entered, so already local.
-        $startDates = $user->calendarItems()->get(['starts_at'])
-            ->map(fn (CalendarItem $calendarItem): CarbonImmutable => $calendarItem->starts_at);
-
         // The day something was created, e.g. "21 Nov 2026".
         $created = fn (Model $model): string => $model->getAttribute('created_at')->setTimezone($timezone)->format('j M Y');
 
@@ -86,7 +69,7 @@ class InsightsController extends Controller
             ->sortBy([['created_at', 'asc'], ['id', 'asc']])
             ->first();
 
-        return Inertia::render('insights/Index', [
+        return Inertia::render('insights/Firsts', [
             'firsts' => [
                 'category' => $firstCategory === null ? null : [
                     'name' => $firstCategory->name,
@@ -115,9 +98,17 @@ class InsightsController extends Controller
                     'firstCalendarItem' => $calendarItem($firstCalendarItems->get($subCategory->id)),
                 ]),
             ]),
-            // How many sub-categories each category has, most first. Ties keep
-            // the oldest category first, as the sort is stable.
-            'subCategorySplit' => $categories
+        ]);
+    }
+
+    /**
+     * How many sub-categories each category has, most first. Ties keep the
+     * oldest category first, as the sort is stable.
+     */
+    public function subCategories(Request $request): Response
+    {
+        return Inertia::render('insights/SubCategories', [
+            'subCategorySplit' => $this->categories($request->user())
                 ->map(fn (Category $category): array => [
                     'id' => $category->id,
                     'name' => $category->name,
@@ -126,11 +117,29 @@ class InsightsController extends Controller
                 ])
                 ->sortByDesc('count')
                 ->values(),
-            // How many calendar items are in each category, most first, each
-            // with its sub-categories most first, and how many have no
-            // sub-category. Ties keep the oldest first, as the sort is stable.
+        ]);
+    }
+
+    /**
+     * How many calendar items are in each category, most first, each with its
+     * sub-categories most first, and how many have no sub-category. Ties keep
+     * the oldest first, as the sort is stable.
+     */
+    public function calendarItems(Request $request): Response
+    {
+        $user = $request->user();
+
+        // How many calendar items are in each sub-category, keyed by it.
+        $calendarItemCounts = $user->calendarItems()
+            ->whereNotNull('sub_category_id')
+            ->groupBy('sub_category_id')
+            ->selectRaw('sub_category_id, count(*) as calendar_items')
+            ->pluck('calendar_items', 'sub_category_id')
+            ->map(fn (mixed $count): int => (int) $count);
+
+        return Inertia::render('insights/CalendarItems', [
             'calendarItemSplit' => [
-                'categories' => $categories
+                'categories' => $this->categories($user)
                     ->map(function (Category $category) use ($calendarItemCounts): array {
                         $subCategories = $category->subCategories
                             ->map(fn (SubCategory $subCategory): array => [
@@ -154,8 +163,40 @@ class InsightsController extends Controller
                     ->values(),
                 'uncategorised' => $user->calendarItems()->whereNull('sub_category_id')->count(),
             ],
+        ]);
+    }
+
+    /**
+     * How the user's calendar items are spread across days of the week, months
+     * and years.
+     */
+    public function overTime(Request $request): Response
+    {
+        // When each calendar item starts, as entered, so already local.
+        $startDates = $request->user()->calendarItems()->get(['starts_at'])
+            ->map(fn (CalendarItem $calendarItem): CarbonImmutable => $calendarItem->starts_at);
+
+        return Inertia::render('insights/OverTime', [
             'calendarItemSpread' => $this->spread($startDates),
         ]);
+    }
+
+    /**
+     * The user's categories oldest first, each with its sub-categories oldest
+     * first.
+     *
+     * @return EloquentCollection<int, Category>
+     */
+    private function categories(User $user): EloquentCollection
+    {
+        return $user->categories()
+            ->with(['subCategories' => fn (HasMany $query) => $query
+                ->orderBy('created_at')
+                ->orderBy('id'),
+            ])
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
     }
 
     /**

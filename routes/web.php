@@ -79,7 +79,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middlewareFor(['edit', 'update'], 'can:update,flag')
         ->middlewareFor('destroy', 'can:delete,flag');
 
-    Route::get('insights', [InsightsController::class, 'index'])->name('insights.index');
+    // Each Insights tab is its own page. Insights opens on the first tab.
+    Route::redirect('insights', 'insights/firsts')->name('insights.index');
+    Route::get('insights/firsts', [InsightsController::class, 'firsts'])->name('insights.firsts');
+    Route::get('insights/sub-categories', [InsightsController::class, 'subCategories'])->name('insights.sub-categories');
+    Route::get('insights/calendar-items', [InsightsController::class, 'calendarItems'])->name('insights.calendar-items');
+    Route::get('insights/over-time', [InsightsController::class, 'overTime'])->name('insights.over-time');
 });
 
 require __DIR__.'/settings.php';

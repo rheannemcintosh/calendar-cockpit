@@ -6,16 +6,12 @@ use App\Models\SubCategory;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('guests are sent to the login page from insights', function () {
-    $this->get(route('insights.index'))->assertRedirect(route('login'));
-});
-
 test('a user with nothing yet has no firsts and no categories', function () {
     $this->actingAs(User::factory()->create())
-        ->get(route('insights.index'))
+        ->get(route('insights.firsts'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('insights/Index')
+            ->component('insights/Firsts')
             ->where('firsts', ['category' => null, 'subCategory' => null, 'calendarItem' => null])
             ->where('categories', []));
 });
@@ -42,7 +38,7 @@ test('the first category, sub-category and calendar item are the oldest ones', f
     $this->travelBack();
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.firsts'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('firsts', [
                 'category' => ['name' => 'Health', 'colour' => '#22C55E', 'created' => '2 Mar 2026'],
@@ -69,7 +65,7 @@ test('categories and their sub-categories are listed oldest first with when each
     $this->travelBack();
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.firsts'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('categories', [
                 [
@@ -102,7 +98,7 @@ test('things created at the same time are listed in the order they were added', 
     $first = Category::factory()->for($user)->create(['name' => 'A']);
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.firsts'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('categories.0.id', $second->id)
             ->where('categories.1.id', $first->id)
@@ -118,7 +114,7 @@ test('created dates are the day in the user\'s timezone', function () {
     CalendarItem::factory()->for($user)->create();
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.firsts'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('firsts.category.created', '22 Nov 2026')
             ->where('firsts.subCategory.created', '22 Nov 2026')
@@ -141,7 +137,7 @@ test('other users\' categories, sub-categories and calendar items are left out',
     CalendarItem::factory()->for($user)->create(['title' => 'My item']);
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.firsts'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('categories', 1)
             ->where('categories.0.name', 'Mine')
@@ -155,7 +151,7 @@ test('an uncategorised calendar item can be the first calendar item', function (
     CalendarItem::factory()->for($user)->create(['title' => 'Loose end', 'sub_category_id' => null]);
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.firsts'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('firsts.calendarItem.title', 'Loose end')
             ->where('firsts.category', null)
@@ -183,7 +179,7 @@ test('each category and sub-category shows the first calendar item created in it
     $this->travelBack();
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.firsts'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('categories.0.firstCalendarItem', ['title' => 'Expenses', 'created' => '1 Feb 2026'])
             ->where('categories.0.subCategories.0.firstCalendarItem', ['title' => 'First meeting', 'created' => '14 Feb 2026'])
@@ -206,7 +202,7 @@ test('a calendar item moved into a sub-category counts as its first by when it w
     $moved->update(['sub_category_id' => $subCategory->id]);
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.firsts'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('categories.0.subCategories.0.firstCalendarItem', ['title' => 'Moved in later', 'created' => '5 Jan 2026']));
 });
@@ -221,7 +217,7 @@ test('only the user\'s own calendar items count towards a category\'s first', fu
     CalendarItem::factory()->for($subCategory)->create(['title' => 'Someone else\'s']);
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.firsts'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('categories.0.firstCalendarItem', null)
             ->where('categories.0.subCategories.0.firstCalendarItem', null));

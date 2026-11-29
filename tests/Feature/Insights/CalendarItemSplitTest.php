@@ -8,10 +8,10 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 test('a user with no categories or calendar items has an empty calendar item split', function () {
     $this->actingAs(User::factory()->create())
-        ->get(route('insights.index'))
+        ->get(route('insights.calendar-items'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('insights/Index')
+            ->component('insights/CalendarItems')
             ->where('calendarItemSplit', ['categories' => [], 'uncategorised' => 0]));
 });
 
@@ -35,7 +35,7 @@ test('each category and sub-category shows how many calendar items it has, most 
     CalendarItem::factory()->count(4)->for($user)->create(['sub_category_id' => $meetings->id]);
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.calendar-items'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('calendarItemSplit.categories', [
                 [
@@ -62,7 +62,7 @@ test('sub-categories with no calendar items are listed with a count of 0', funct
     $empty = SubCategory::factory()->for($category)->create();
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.calendar-items'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('calendarItemSplit.categories.0.count', 0)
             ->where('calendarItemSplit.categories.0.subCategories.0.id', $empty->id)
@@ -92,7 +92,7 @@ test('categories and sub-categories with the same number of calendar items are l
     }
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.calendar-items'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('calendarItemSplit.categories.0.id', $older->id)
             ->where('calendarItemSplit.categories.0.count', 3)
@@ -110,7 +110,7 @@ test('calendar items with no sub-category are counted as uncategorised', functio
     CalendarItem::factory()->count(3)->for($user)->create(['sub_category_id' => null]);
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.calendar-items'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('calendarItemSplit.categories.0.count', 1)
             ->where('calendarItemSplit.uncategorised', 3));
@@ -127,7 +127,7 @@ test('other users\' calendar items, categories and sub-categories are left out o
     CalendarItem::factory()->count(2)->for($other)->create(['sub_category_id' => null]);
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.calendar-items'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('calendarItemSplit.categories', 1)
             ->where('calendarItemSplit.categories.0.name', 'Mine')

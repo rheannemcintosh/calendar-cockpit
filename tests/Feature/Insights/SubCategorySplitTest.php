@@ -7,10 +7,10 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 test('a user with no categories has an empty split', function () {
     $this->actingAs(User::factory()->create())
-        ->get(route('insights.index'))
+        ->get(route('insights.sub-categories'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('insights/Index')
+            ->component('insights/SubCategories')
             ->where('subCategorySplit', []));
 });
 
@@ -30,7 +30,7 @@ test('each category shows how many sub-categories it has, most first', function 
     SubCategory::factory()->count(3)->for($work)->create();
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.sub-categories'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('subCategorySplit', [
                 ['id' => $work->id, 'name' => 'Work', 'colour' => '#3B82F6', 'count' => 3],
@@ -57,7 +57,7 @@ test('categories with the same number of sub-categories are listed oldest first'
     }
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.sub-categories'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('subCategorySplit.0.id', $older->id)
             ->where('subCategorySplit.1.id', $newer->id)
@@ -74,7 +74,7 @@ test('other users\' categories and sub-categories are left out of the split', fu
     SubCategory::factory()->count(4)->for($theirs)->create();
 
     $this->actingAs($user)
-        ->get(route('insights.index'))
+        ->get(route('insights.sub-categories'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('subCategorySplit', 1)
             ->where('subCategorySplit.0.name', 'Mine')
