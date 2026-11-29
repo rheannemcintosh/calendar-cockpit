@@ -42,12 +42,12 @@ class CategorySuggester
     }
 
     /**
-     * Suggest which of the user's categories a sub-category's name belongs
-     * in. Returns null, rather than failing, when there is no API key, the
+     * Suggest which of the user's categories a sub-category belongs in, from
+     * its name and, when it has one, its description. Returns null, rather than failing, when there is no API key, the
      * user has no categories, Jev errors or times out, or Jev is not
      * confident enough, so the forms carry on as normal without a suggestion.
      */
-    public function suggest(User $user, string $name): ?Category
+    public function suggest(User $user, string $name, ?string $description = null): ?Category
     {
         if (! self::isEnabled()) {
             Log::debug('No TypeSafe API key is set, so no category is suggested. Set TYPESAFE_API_KEY.');
@@ -70,16 +70,22 @@ class CategorySuggester
             return null;
         }
 
+        // A description is only sent when there is one, so a sub-category or
+        // category without one is sent just by its name, as before.
         $answer = $this->jev->choose(
             'category',
-            ['sub_category' => $name],
-            'Which of these categories in a personal calendar does this new sub-category belong in, given its name? Each option is one of the user\'s categories, with the sub-categories already in it. Choose "none" if the sub-category does not fit any of them, or the name is not meaningful.',
-            $categories->map(fn (Category $category): array => [
+            array_filter([
+                'sub_category' => $name,
+                'sub_category_description' => $description,
+            ], fn (?string $value) => $value !== null),
+            'Which of these categories in a personal calendar does this new sub-category belong in, given its name and, when the user has written one, its description? Each option is one of the user\'s categories, with the sub-categories already in it and, when the user has written one, a description of what belongs in the category. Choose "none" if the sub-category does not fit any of them, or the name is not meaningful.',
+            $categories->map(fn (Category $category): array => array_filter([
                 'category' => $category->name,
+                'category_description' => $category->description,
                 'sub_categories' => $category->subCategories
                     ->map(fn (SubCategory $subCategory): string => $subCategory->name)
                     ->all(),
-            ])->all() + [
+            ], fn (string|array|null $value) => $value !== null))->all() + [
                 self::NONE => 'None of these categories fit the sub-category, or the name is not meaningful',
             ],
         );

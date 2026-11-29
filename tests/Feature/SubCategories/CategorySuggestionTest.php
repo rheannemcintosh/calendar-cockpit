@@ -89,6 +89,77 @@ test('signed-in users get the category Jev chooses for the name', function () {
         ]);
 });
 
+test('the sub-category\'s description is sent alongside its name', function () {
+    $user = User::factory()->create();
+    $category = Category::factory()->for($user)->create(['name' => 'Fitness']);
+    fakeJevCategory(jevCategoryAnswer($category->id, 0.97));
+
+    $this->actingAs($user)
+        ->getJson(route('sub-categories.category-suggestion', [
+            'name' => 'Parkrun',
+            'description' => '  Saturday morning 5k runs  ',
+        ]))
+        ->assertOk()
+        ->assertExactJson(['category_id' => $category->id]);
+
+    Http::assertSent(fn (Request $request) => $request['state'] === [
+        'sub_category' => 'Parkrun',
+        'sub_category_description' => 'Saturday morning 5k runs',
+    ] && str_contains($request['questions']['category']['instructions'], 'its description'));
+});
+
+test('each category\'s description is sent alongside its name and sub-categories', function () {
+    $user = User::factory()->create();
+    $fitness = Category::factory()->for($user)->create(['name' => 'Fitness', 'description' => 'Anything that gets me moving']);
+    $work = Category::factory()->for($user)->create(['name' => 'Work', 'description' => null]);
+    SubCategory::factory()->for($fitness)->create(['name' => 'Swimming']);
+    fakeJevCategory(jevCategoryAnswer($fitness->id, 0.97));
+
+    $this->actingAs($user)
+        ->getJson(route('sub-categories.category-suggestion', ['name' => 'Running']))
+        ->assertOk()
+        ->assertExactJson(['category_id' => $fitness->id]);
+
+    Http::assertSent(fn (Request $request) => $request['questions']['category']['criteria'][$fitness->id] === [
+        'category' => 'Fitness',
+        'category_description' => 'Anything that gets me moving',
+        'sub_categories' => ['Swimming'],
+    ] && $request['questions']['category']['criteria'][$work->id] === [
+        'category' => 'Work',
+        'sub_categories' => [],
+    ]);
+});
+
+test('without any descriptions, the suggestion is asked for from the names, as before', function (array $query) {
+    $user = User::factory()->create();
+    $category = Category::factory()->for($user)->create(['name' => 'Fitness', 'description' => null]);
+    fakeJevCategory(jevCategoryAnswer($category->id, 1.0));
+
+    $this->actingAs($user)
+        ->getJson(route('sub-categories.category-suggestion', ['name' => 'Running', ...$query]))
+        ->assertOk()
+        ->assertExactJson(['category_id' => $category->id]);
+
+    Http::assertSent(fn (Request $request) => $request['state'] === ['sub_category' => 'Running']
+        && str_contains($request->body(), '"criteria":{"'.$category->id.'":{"category":"Fitness","sub_categories":[]},"none":'));
+})->with([
+    'no description' => [[]],
+    'a blank description' => [['description' => '   ']],
+]);
+
+test('a description over 255 characters is rejected, and Jev is not asked', function () {
+    Http::fake();
+    $user = User::factory()->create();
+    Category::factory()->for($user)->create(['name' => 'Fitness']);
+
+    $this->actingAs($user)
+        ->getJson(route('sub-categories.category-suggestion', ['name' => 'Running', 'description' => str_repeat('a', 256)]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['description' => 'The description cannot be longer than 255 characters.']);
+
+    Http::assertNothingSent();
+});
+
 test('the categories are sent as a map keyed by their ids', function () {
     $user = User::factory()->create();
     $category = Category::factory()->for($user)->create(['name' => 'Fitness']);

@@ -12,8 +12,8 @@ export type UseCategorySuggestionReturn = {
     dismissHint: () => void;
 };
 
-// Choose the category suggested for the sub-category's name once the user
-// stops typing it, when no category is chosen yet. A category chosen this
+// Choose the category suggested for the sub-category's name and description
+// once the user stops typing either, when no category is chosen yet. A category chosen this
 // way follows the name as it changes, but one the user chose, or the page
 // opened with, is never replaced: the suggestion is offered as a hint
 // instead.
@@ -22,6 +22,7 @@ export type UseCategorySuggestionReturn = {
 // used by the category select, or '' when none is chosen.
 export function useCategorySuggestion(
     name: Ref<string>,
+    description: Ref<string>,
     categoryId: Ref<string>,
 ): UseCategorySuggestionReturn {
     // The category most recently chosen for the user, if they haven't
@@ -69,10 +70,17 @@ export function useCategorySuggestion(
         {
             enabled: usePage().props.categorySuggestionsEnabled,
             wanted: (query) => canChoose() || canHint(query),
-            url: (query) =>
-                subCategories.categorySuggestion.url({
-                    query: { name: query },
-                }),
+            alsoWatch: [description],
+            url: (query) => {
+                // The description is only sent when there is one.
+                const typedDescription = description.value.trim();
+
+                return subCategories.categorySuggestion.url({
+                    query: typedDescription
+                        ? { name: query, description: typedDescription }
+                        : { name: query },
+                });
+            },
             apply: (response, query) => {
                 if (!response.category_id) {
                     return;
