@@ -25,16 +25,16 @@ test('guests cannot change a category', function () {
     expect($category->fresh()->name)->toBe('Work');
 });
 
-test('the edit form is filled in with the category\'s current name and colour', function () {
+test('the edit form is filled in with the category\'s current name, description and colour', function () {
     $user = User::factory()->create();
-    $category = Category::factory()->for($user)->create(['name' => 'Work', 'colour' => '#3B82F6']);
+    $category = Category::factory()->for($user)->create(['name' => 'Work', 'description' => 'Meetings and focus time.', 'colour' => '#3B82F6']);
 
     $this->actingAs($user)
         ->get(route('categories.edit', $category))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('categories/Edit')
-            ->where('category', ['id' => $category->id, 'name' => 'Work', 'colour' => '#3B82F6']));
+            ->where('category', ['id' => $category->id, 'name' => 'Work', 'description' => 'Meetings and focus time.', 'colour' => '#3B82F6']));
 });
 
 test('a user can change a category\'s name and colour and goes back to the categories list', function () {

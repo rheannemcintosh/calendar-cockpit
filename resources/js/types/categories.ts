@@ -9,6 +9,12 @@ export type CategoryOption = {
 import type { HistoryEntry } from './history';
 import type { TimeTypeValue } from './time-types';
 
+// A category as shown on the edit category form, with its description or
+// null when it has none.
+export type EditableCategory = CategoryOption & {
+    description: string | null;
+};
+
 // A sub-category as listed under its category on the categories page.
 export type SubCategoryListItem = {
     id: number;
@@ -39,9 +45,9 @@ export type ManagedSubCategory = SubCategoryListItem & {
     calendarItemsCount: number;
 };
 
-// A category on the categories page, with how many calendar items are in it
-// through its sub-categories.
-export type ManagedCategory = CategoryOption & {
+// A category on the categories page, with its description or null when it
+// has none, and how many calendar items are in it through its sub-categories.
+export type ManagedCategory = EditableCategory & {
     calendarItemsCount: number;
     subCategories: ManagedSubCategory[];
 };

@@ -19,11 +19,12 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $id
  * @property int $user_id
  * @property string $name
+ * @property string|null $description
  * @property string $colour
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'colour'])]
+#[Fillable(['name', 'description', 'colour'])]
 class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */
@@ -38,7 +39,7 @@ class Category extends Model
     {
         return LogOptions::defaults()
             ->useLogName('category')
-            ->logOnly(['name', 'colour'])
+            ->logOnly(['name', 'description', 'colour'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }

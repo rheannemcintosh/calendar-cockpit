@@ -38,6 +38,7 @@ test('categories and their sub-categories are listed in alphabetical order', fun
                 [
                     'id' => $family->id,
                     'name' => 'family',
+                    'description' => null,
                     'colour' => '#EF4444',
                     'calendarItemsCount' => 0,
                     'subCategories' => [
@@ -47,6 +48,7 @@ test('categories and their sub-categories are listed in alphabetical order', fun
                 [
                     'id' => $work->id,
                     'name' => 'Work',
+                    'description' => null,
                     'colour' => '#3B82F6',
                     'calendarItemsCount' => 0,
                     'subCategories' => [

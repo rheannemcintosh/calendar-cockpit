@@ -38,6 +38,7 @@ class CategoryController extends Controller
             'categories' => $categories->map(fn (Category $category): array => [
                 'id' => $category->id,
                 'name' => $category->name,
+                'description' => $category->description,
                 'colour' => $category->colour,
                 'calendarItemsCount' => (int) $category->calendar_items_count,
                 'subCategories' => $category->subCategories->map(fn (SubCategory $subCategory): array => [
@@ -66,13 +67,13 @@ class CategoryController extends Controller
     }
 
     /**
-     * Show the form with the category's current name and colour, and when it
-     * was created and last updated in the user's timezone.
+     * Show the form with the category's current name, description and colour,
+     * and when it was created and last updated in the user's timezone.
      */
     public function edit(Request $request, Category $category): Response
     {
         return Inertia::render('categories/Edit', [
-            'category' => $category->only(['id', 'name', 'colour']),
+            'category' => $category->only(['id', 'name', 'description', 'colour']),
             'timestamps' => Timestamps::of($category, $request->user()->localTimezone()),
         ]);
     }

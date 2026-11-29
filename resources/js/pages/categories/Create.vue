@@ -23,6 +23,7 @@ defineOptions({
 });
 
 const name = ref('');
+const description = ref('');
 const colour = ref('');
 </script>
 
@@ -42,6 +43,7 @@ const colour = ref('');
         >
             <CategoryFormFields
                 v-model:name="name"
+                v-model:description="description"
                 v-model:colour="colour"
                 :errors="errors"
             />

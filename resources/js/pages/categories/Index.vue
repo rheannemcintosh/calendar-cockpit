@@ -193,7 +193,7 @@ function closeDeleteDialog(open: boolean): void {
                                 {{ category.name }}
                             </span>
                             <span
-                                class="text-muted-foreground shrink-0 text-sm"
+                                class="text-muted-foreground hidden shrink-0 text-sm sm:inline"
                             >
                                 {{ subCategoryCount(category) }}
                             </span>
@@ -261,6 +261,14 @@ function closeDeleteDialog(open: boolean): void {
                             </Link>
                         </Button>
                     </div>
+
+                    <p
+                        v-if="category.description"
+                        class="text-muted-foreground -mt-1 px-4 pb-3 text-justify text-xs break-words"
+                        data-test="category-description"
+                    >
+                        {{ category.description }}
+                    </p>
 
                     <CollapsibleContent class="border-t">
                         <table
