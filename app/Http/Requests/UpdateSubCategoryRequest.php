@@ -23,6 +23,7 @@ class UpdateSubCategoryRequest extends StoreSubCategoryRequest
         return [
             'emoji' => ['required', 'string', $this->singleEmoji(...)],
             'name' => ['required', 'string', 'max:50', $this->uniqueInCategory(...)],
+            'description' => ['nullable', 'string', 'max:255'],
             'default_time_type' => ['required', Rule::enum(TimeType::class)],
         ];
     }

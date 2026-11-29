@@ -318,6 +318,13 @@ function closeDeleteDialog(open: boolean): void {
                                     </td>
                                     <td class="px-4 py-2.5 break-words">
                                         {{ subCategory.name }}
+                                        <span
+                                            v-if="subCategory.description"
+                                            class="text-muted-foreground block text-sm"
+                                            data-test="sub-category-description"
+                                        >
+                                            {{ subCategory.description }}
+                                        </span>
                                     </td>
                                     <td class="px-4 py-2.5">
                                         {{ subCategory.defaultTimeTypeLabel }}

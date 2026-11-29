@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import SubCategoryController from '@/actions/App/Http/Controllers/SubCategoryController';
 import EmojiPicker from '@/components/EmojiPicker.vue';
 import Heading from '@/components/Heading.vue';
+import DescriptionField from '@/components/DescriptionField.vue';
 import InputError from '@/components/InputError.vue';
 import ChoicePicker from '@/components/ChoicePicker.vue';
 import { Button } from '@/components/ui/button';
@@ -48,6 +49,7 @@ const props = defineProps<{
 }>();
 
 const name = ref('');
+const description = ref('');
 const categoryId = ref(props.categoryId?.toString() ?? '');
 const emoji = ref('');
 const defaultTimeType = ref<TimeTypeValue>('exact');
@@ -142,6 +144,22 @@ const chosenCategory = computed(() =>
                     :aria-invalid="errors.name ? true : undefined"
                 />
                 <InputError :message="errors.name" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="description">
+                    Description
+                    <span class="text-muted-foreground font-normal"
+                        >(optional)</span
+                    >
+                </Label>
+                <DescriptionField
+                    id="description"
+                    v-model="description"
+                    placeholder="What belongs in this sub-category"
+                    :error="errors.description"
+                    data-test="sub-category-description"
+                />
             </div>
 
             <div class="grid gap-2">

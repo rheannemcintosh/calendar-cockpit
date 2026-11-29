@@ -43,8 +43,8 @@ class SubCategoryController extends Controller
     }
 
     /**
-     * Show the form with the sub-category's current emoji, name and default
-     * time type, the category it is in, which cannot be changed, and when it
+     * Show the form with the sub-category's current emoji, name, description
+     * and default time type, the category it is in, which cannot be changed, and when it
      * was created and last updated in the user's timezone.
      */
     public function edit(Request $request, SubCategory $subCategory): Response
@@ -54,6 +54,7 @@ class SubCategoryController extends Controller
                 'id' => $subCategory->id,
                 'emoji' => $subCategory->emoji,
                 'name' => $subCategory->name,
+                'description' => $subCategory->description,
                 'defaultTimeType' => $subCategory->default_time_type->value,
             ],
             'category' => $subCategory->category->only(['id', 'name', 'colour']),

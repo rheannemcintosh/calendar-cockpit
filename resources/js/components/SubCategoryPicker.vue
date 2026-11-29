@@ -19,7 +19,9 @@ import { cn } from '@/lib/utils';
 import type { CategoryListItem } from '@/types';
 
 // Choose one of the user's sub-categories, listed under its category, or
-// none. Typing filters the list by category or sub-category name. The chosen
+// none. Each sub-category shows its description under its name when it has
+// one, but typing still filters the list by category or sub-category name
+// only. The chosen
 // sub-category's id is submitted through a hidden input named `name`, and is
 // empty when none is chosen. The model is the chosen sub-category's id, or 0
 // when none is chosen.
@@ -162,7 +164,18 @@ function display(): string {
                             <span aria-hidden="true">{{
                                 subCategory.emoji
                             }}</span>
-                            <span class="truncate">{{ subCategory.name }}</span>
+                            <span class="flex min-w-0 flex-col">
+                                <span class="truncate">{{
+                                    subCategory.name
+                                }}</span>
+                                <span
+                                    v-if="subCategory.description"
+                                    class="text-muted-foreground text-xs break-words"
+                                    data-test="sub-category-picker-description"
+                                >
+                                    {{ subCategory.description }}
+                                </span>
+                            </span>
                             <ComboboxItemIndicator
                                 class="absolute right-2 flex size-3.5 items-center justify-center"
                             >

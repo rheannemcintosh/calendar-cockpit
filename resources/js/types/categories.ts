@@ -22,14 +22,21 @@ export type SubCategoryListItem = {
     name: string;
 };
 
-// A sub-category as shown on the edit sub-category form.
-export type EditableSubCategory = SubCategoryListItem & {
+// A sub-category with its description, or null when it has none.
+export type DescribedSubCategory = SubCategoryListItem & {
+    description: string | null;
+};
+
+// A sub-category as shown on the edit sub-category form, with its
+// description or null when it has none.
+export type EditableSubCategory = DescribedSubCategory & {
     defaultTimeType: TimeTypeValue;
 };
 
-// A sub-category as offered on the create calendar item form, with the time
-// type new calendar items in it start with.
-export type SubCategoryOption = SubCategoryListItem & {
+// A sub-category as offered on the create calendar item form, with its
+// description or null when it has none, and the time type new calendar items
+// in it start with.
+export type SubCategoryOption = DescribedSubCategory & {
     defaultTimeType: TimeTypeValue;
 };
 
@@ -39,8 +46,9 @@ export type CategoryListItem = CategoryOption & {
     subCategories: SubCategoryOption[];
 };
 
-// A sub-category on the categories page, with how many calendar items use it.
-export type ManagedSubCategory = SubCategoryListItem & {
+// A sub-category on the categories page, with its description or null when
+// it has none, and how many calendar items use it.
+export type ManagedSubCategory = DescribedSubCategory & {
     defaultTimeTypeLabel: string;
     calendarItemsCount: number;
 };

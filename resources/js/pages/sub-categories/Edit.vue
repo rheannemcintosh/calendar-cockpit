@@ -6,6 +6,7 @@ import SubCategoryController from '@/actions/App/Http/Controllers/SubCategoryCon
 import EmojiPicker from '@/components/EmojiPicker.vue';
 import CreatedUpdated from '@/components/CreatedUpdated.vue';
 import Heading from '@/components/Heading.vue';
+import DescriptionField from '@/components/DescriptionField.vue';
 import InputError from '@/components/InputError.vue';
 import ChoicePicker from '@/components/ChoicePicker.vue';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,7 @@ const props = defineProps<{
 }>();
 
 const name = ref(props.subCategory.name);
+const description = ref(props.subCategory.description ?? '');
 const emoji = ref(props.subCategory.emoji);
 const defaultTimeType = ref(props.subCategory.defaultTimeType);
 
@@ -77,7 +79,7 @@ const {
         <div class="flex items-start justify-between gap-4">
             <Heading
                 title="Edit sub-category"
-                description="Change its name, emoji or default time type. Calendar items in it show a new emoji or name too"
+                description="Change its name, description, emoji or default time type. Calendar items in it show a new emoji or name too"
             />
             <Button variant="outline" as-child>
                 <Link
@@ -128,6 +130,22 @@ const {
                     :aria-invalid="errors.name ? true : undefined"
                 />
                 <InputError :message="errors.name" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="description">
+                    Description
+                    <span class="text-muted-foreground font-normal"
+                        >(optional)</span
+                    >
+                </Label>
+                <DescriptionField
+                    id="description"
+                    v-model="description"
+                    placeholder="What belongs in this sub-category"
+                    :error="errors.description"
+                    data-test="sub-category-description"
+                />
             </div>
 
             <div class="grid gap-2">
