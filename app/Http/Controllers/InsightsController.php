@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\CalendarItem;
 use App\Models\Category;
 use App\Models\SubCategory;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,8 +20,9 @@ class InsightsController extends Controller
      * sub-category and calendar item were created, and when each category and
      * sub-category was created, oldest first, with the first calendar item
      * created in each one, how many sub-categories each category has, and how
-     * many calendar items are in each category and sub-category. Dates are in
-     * the user's timezone.
+     * many calendar items are in each category and sub-category, and how
+     * calendar items are spread across days of the week, months and years.
+     * Created dates are in the user's timezone.
      */
     public function index(Request $request): Response
     {
@@ -63,6 +66,10 @@ class InsightsController extends Controller
             ->selectRaw('sub_category_id, count(*) as calendar_items')
             ->pluck('calendar_items', 'sub_category_id')
             ->map(fn (mixed $count): int => (int) $count);
+
+        // When each calendar item starts, as entered, so already local.
+        $startDates = $user->calendarItems()->get(['starts_at'])
+            ->map(fn (CalendarItem $calendarItem): CarbonImmutable => $calendarItem->starts_at);
 
         // The day something was created, e.g. "21 Nov 2026".
         $created = fn (Model $model): string => $model->getAttribute('created_at')->setTimezone($timezone)->format('j M Y');
@@ -147,6 +154,43 @@ class InsightsController extends Controller
                     ->values(),
                 'uncategorised' => $user->calendarItems()->whereNull('sub_category_id')->count(),
             ],
+            'calendarItemSpread' => $this->spread($startDates),
         ]);
+    }
+
+    /**
+     * How many calendar items start on each day of the week, Monday first, in
+     * each month, January first, and in each year from the earliest to the
+     * latest, with any years between them that have none.
+     *
+     * @param  Collection<int, CarbonImmutable>  $startDates
+     * @return array{days: list<array{label: string, count: int}>, months: list<array{label: string, count: int}>, years: list<array{label: string, count: int}>}
+     */
+    private function spread(Collection $startDates): array
+    {
+        $count = fn (callable $key): Collection => $startDates->countBy($key);
+
+        $days = $count(fn (CarbonImmutable $date): int => $date->dayOfWeekIso);
+        $months = $count(fn (CarbonImmutable $date): int => $date->month);
+        $years = $count(fn (CarbonImmutable $date): int => $date->year);
+
+        // Monday 1 January 2024 starts both a week and a year, so adding to it
+        // names each day and month in order.
+        $start = CarbonImmutable::create(2024, 1, 1);
+
+        return [
+            'days' => array_map(fn (int $day): array => [
+                'label' => $start->addDays($day - 1)->format('l'),
+                'count' => $days->get($day, 0),
+            ], range(1, 7)),
+            'months' => array_map(fn (int $month): array => [
+                'label' => $start->addMonths($month - 1)->format('F'),
+                'count' => $months->get($month, 0),
+            ], range(1, 12)),
+            'years' => $years->isEmpty() ? [] : array_map(fn (int $year): array => [
+                'label' => (string) $year,
+                'count' => $years->get($year, 0),
+            ], range($years->keys()->min(), $years->keys()->max())),
+        ];
     }
 }
