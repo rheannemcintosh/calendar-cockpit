@@ -60,7 +60,7 @@ const {
     hint: emojiHint,
     acceptHint: acceptEmojiHint,
     dismissHint: dismissEmojiHint,
-} = useEmojiSuggestion(name, emoji, props.category.id);
+} = useEmojiSuggestion(name, description, emoji, props.category.id);
 </script>
 
 <template>
