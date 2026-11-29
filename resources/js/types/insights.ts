@@ -70,3 +70,14 @@ export type InsightsCalendarItemSplit = {
     categories: InsightsCategoryItemCount[];
     uncategorised: number;
 };
+
+// How many calendar items start in a day of the week, month or year.
+export type InsightsSpreadRow = { label: string; count: number };
+
+// How calendar items are spread over time: each day of the week from Monday,
+// each month from January, and each year from the earliest to the latest.
+export type InsightsCalendarItemSpread = {
+    days: InsightsSpreadRow[];
+    months: InsightsSpreadRow[];
+    years: InsightsSpreadRow[];
+};
