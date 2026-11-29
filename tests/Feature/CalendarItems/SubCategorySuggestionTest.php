@@ -114,6 +114,75 @@ test('the sub-categories are sent as a map keyed by their ids', function () {
     Http::assertSent(fn (Request $request) => str_contains($request->body(), '"criteria":{"'.$subCategory->id.'":{"category":"Health","sub_category":"Dentist"},"none":'));
 });
 
+test('each sub-category is sent with its description and its category\'s description', function () {
+    $user = User::factory()->create();
+    $health = Category::factory()->for($user)->create(['name' => 'Health', 'description' => 'Looking after my body and mind']);
+    $dentist = SubCategory::factory()->for($health)->create(['name' => 'Dentist', 'description' => 'Check-ups and hygienist visits']);
+    fakeJevSubCategory(jevSubCategoryAnswer($dentist->id, 0.95));
+
+    $this->actingAs($user)
+        ->getJson(route('calendar-items.sub-category-suggestion', ['title' => 'Hygienist']))
+        ->assertOk()
+        ->assertExactJson(['sub_category_id' => $dentist->id]);
+
+    Http::assertSent(fn (Request $request) => $request['questions']['sub_category']['criteria'][$dentist->id] === [
+        'category' => 'Health',
+        'category_description' => 'Looking after my body and mind',
+        'sub_category' => 'Dentist',
+        'sub_category_description' => 'Check-ups and hygienist visits',
+    ] && str_contains($request['questions']['sub_category']['instructions'], 'descriptions'));
+});
+
+test('a description is only sent when there is one', function (?string $categoryDescription, ?string $subCategoryDescription, array $expected) {
+    $user = User::factory()->create();
+    $subCategory = SubCategory::factory()
+        ->for(Category::factory()->for($user)->create(['name' => 'Health', 'description' => $categoryDescription]))
+        ->create(['name' => 'Dentist', 'description' => $subCategoryDescription]);
+    fakeJevSubCategory(jevSubCategoryAnswer($subCategory->id, 0.95));
+
+    $this->actingAs($user)
+        ->getJson(route('calendar-items.sub-category-suggestion', ['title' => 'Dentist']))
+        ->assertOk()
+        ->assertExactJson(['sub_category_id' => $subCategory->id]);
+
+    Http::assertSent(fn (Request $request) => $request['questions']['sub_category']['criteria'][$subCategory->id] === $expected);
+})->with([
+    'neither has one' => [null, null, ['category' => 'Health', 'sub_category' => 'Dentist']],
+    'only the category has one' => ['Looking after my body', null, ['category' => 'Health', 'category_description' => 'Looking after my body', 'sub_category' => 'Dentist']],
+    'only the sub-category has one' => [null, 'Check-ups', ['category' => 'Health', 'sub_category' => 'Dentist', 'sub_category_description' => 'Check-ups']],
+]);
+
+test('sub-categories with similar names are told apart by their descriptions', function () {
+    $user = User::factory()->create();
+    $work = Category::factory()->for($user)->create(['name' => 'Work', 'description' => 'My job']);
+    $home = Category::factory()->for($user)->create(['name' => 'Home', 'description' => 'Running the house']);
+    $workMeetings = SubCategory::factory()->for($work)->create(['name' => 'Meetings', 'description' => 'Stand-ups, one-to-ones and client calls']);
+    $homeMeetings = SubCategory::factory()->for($home)->create(['name' => 'Meeting', 'description' => 'Tradespeople, landlord and neighbours']);
+    fakeJevSubCategory(jevSubCategoryAnswer($homeMeetings->id, 0.91));
+
+    $this->actingAs($user)
+        ->getJson(route('calendar-items.sub-category-suggestion', ['title' => 'Plumber coming round']))
+        ->assertOk()
+        ->assertExactJson(['sub_category_id' => $homeMeetings->id]);
+
+    Http::assertSent(fn (Request $request) => $request['questions']['sub_category']['criteria'][$workMeetings->id]['sub_category_description'] === 'Stand-ups, one-to-ones and client calls'
+        && $request['questions']['sub_category']['criteria'][$homeMeetings->id]['sub_category_description'] === 'Tradespeople, landlord and neighbours'
+        && $request['questions']['sub_category']['criteria'][$homeMeetings->id]['category_description'] === 'Running the house');
+});
+
+test('a sub-category told apart by its description is still not suggested when Jev is not confident enough', function () {
+    $user = User::factory()->create();
+    $home = Category::factory()->for($user)->create(['name' => 'Home']);
+    SubCategory::factory()->for(Category::factory()->for($user)->create(['name' => 'Work']))->create(['name' => 'Meetings', 'description' => 'Client calls']);
+    $homeMeetings = SubCategory::factory()->for($home)->create(['name' => 'Meeting', 'description' => 'Tradespeople']);
+    fakeJevSubCategory(jevSubCategoryAnswer($homeMeetings->id, 0.3));
+
+    $this->actingAs($user)
+        ->getJson(route('calendar-items.sub-category-suggestion', ['title' => 'Plumber coming round']))
+        ->assertOk()
+        ->assertExactJson(['sub_category_id' => null]);
+});
+
 test('another user\'s sub-categories are never sent to Jev', function () {
     $user = User::factory()->create();
     $own = ownSubCategory($user);
