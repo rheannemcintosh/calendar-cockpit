@@ -45,3 +45,28 @@ export type InsightsSubCategoryCount = {
     colour: string;
     count: number;
 };
+
+// How many calendar items are in a sub-category.
+export type InsightsSubCategoryItemCount = {
+    id: number;
+    emoji: string;
+    name: string;
+    count: number;
+};
+
+// How many calendar items are in a category, with its sub-categories most
+// first.
+export type InsightsCategoryItemCount = {
+    id: number;
+    name: string;
+    colour: string;
+    count: number;
+    subCategories: InsightsSubCategoryItemCount[];
+};
+
+// How many calendar items are in each category, most first, and how many have
+// no sub-category.
+export type InsightsCalendarItemSplit = {
+    categories: InsightsCategoryItemCount[];
+    uncategorised: number;
+};
