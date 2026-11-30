@@ -59,7 +59,7 @@ const {
     hint: categoryHint,
     acceptHint: acceptCategoryHint,
     dismissHint: dismissCategoryHint,
-} = useCategorySuggestion(name, categoryId);
+} = useCategorySuggestion(name, description, categoryId);
 
 const hintedCategory = computed(() =>
     props.categories.find(

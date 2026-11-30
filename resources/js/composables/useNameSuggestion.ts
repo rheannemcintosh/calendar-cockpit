@@ -18,6 +18,9 @@ export type NameSuggestionOptions<TResponse> = {
     apply: (response: TResponse, name: string) => void;
     // Called whenever a suggestion still on its way is given up on.
     onCancel?: () => void;
+    // Other inputs the suggestion uses, so changing one asks again, the
+    // same as typing the name.
+    alsoWatch?: Ref<string>[];
 };
 
 export type UseNameSuggestionReturn = {
@@ -78,10 +81,12 @@ export function useNameSuggestion<TResponse>(
         }
     }
 
-    // Typing again means any suggestion still on its way is for an old name.
-    watch(name, cancel);
+    const sources = [name, ...(options.alsoWatch ?? [])];
 
-    watchDebounced(name, ask, { debounce: DEBOUNCE_MS });
+    // Typing again means any suggestion still on its way is for an old name.
+    watch(sources, cancel);
+
+    watchDebounced(sources, ask, { debounce: DEBOUNCE_MS });
 
     onBeforeUnmount(cancel);
 
