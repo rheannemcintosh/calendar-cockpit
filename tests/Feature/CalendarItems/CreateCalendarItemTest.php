@@ -56,7 +56,7 @@ test('the form lists the categories with sub-categories and their sub-categories
                     'name' => 'family',
                     'colour' => '#EF4444',
                     'subCategories' => [
-                        ['id' => $birthdays->id, 'emoji' => '🎂', 'name' => 'Birthdays', 'defaultTimeType' => 'exact'],
+                        ['id' => $birthdays->id, 'emoji' => '🎂', 'name' => 'Birthdays', 'description' => null, 'defaultTimeType' => 'exact'],
                     ],
                 ],
                 [
@@ -64,8 +64,8 @@ test('the form lists the categories with sub-categories and their sub-categories
                     'name' => 'Work',
                     'colour' => '#3B82F6',
                     'subCategories' => [
-                        ['id' => $deepWork->id, 'emoji' => '💻', 'name' => 'Deep work', 'defaultTimeType' => 'block'],
-                        ['id' => $meetings->id, 'emoji' => '📅', 'name' => 'Meetings', 'defaultTimeType' => 'exact'],
+                        ['id' => $deepWork->id, 'emoji' => '💻', 'name' => 'Deep work', 'description' => null, 'defaultTimeType' => 'block'],
+                        ['id' => $meetings->id, 'emoji' => '📅', 'name' => 'Meetings', 'description' => null, 'defaultTimeType' => 'exact'],
                     ],
                 ],
             ]));

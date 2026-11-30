@@ -42,7 +42,7 @@ test('categories and their sub-categories are listed in alphabetical order', fun
                     'colour' => '#EF4444',
                     'calendarItemsCount' => 0,
                     'subCategories' => [
-                        ['id' => $birthdays->id, 'emoji' => '🎂', 'name' => 'Birthdays', 'defaultTimeTypeLabel' => 'Exact', 'calendarItemsCount' => 0],
+                        ['id' => $birthdays->id, 'emoji' => '🎂', 'name' => 'Birthdays', 'description' => null, 'defaultTimeTypeLabel' => 'Exact', 'calendarItemsCount' => 0],
                     ],
                 ],
                 [
@@ -52,9 +52,9 @@ test('categories and their sub-categories are listed in alphabetical order', fun
                     'colour' => '#3B82F6',
                     'calendarItemsCount' => 0,
                     'subCategories' => [
-                        ['id' => $admin->id, 'emoji' => '🗂️', 'name' => 'admin', 'defaultTimeTypeLabel' => 'Exact', 'calendarItemsCount' => 0],
-                        ['id' => $deepWork->id, 'emoji' => '💻', 'name' => 'Deep work', 'defaultTimeTypeLabel' => 'Exact', 'calendarItemsCount' => 0],
-                        ['id' => $meetings->id, 'emoji' => '📅', 'name' => 'Meetings', 'defaultTimeTypeLabel' => 'Exact', 'calendarItemsCount' => 0],
+                        ['id' => $admin->id, 'emoji' => '🗂️', 'name' => 'admin', 'description' => null, 'defaultTimeTypeLabel' => 'Exact', 'calendarItemsCount' => 0],
+                        ['id' => $deepWork->id, 'emoji' => '💻', 'name' => 'Deep work', 'description' => null, 'defaultTimeTypeLabel' => 'Exact', 'calendarItemsCount' => 0],
+                        ['id' => $meetings->id, 'emoji' => '📅', 'name' => 'Meetings', 'description' => null, 'defaultTimeTypeLabel' => 'Exact', 'calendarItemsCount' => 0],
                     ],
                 ],
             ]));

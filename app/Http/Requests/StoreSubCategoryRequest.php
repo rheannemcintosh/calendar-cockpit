@@ -32,6 +32,7 @@ class StoreSubCategoryRequest extends FormRequest
             ],
             'emoji' => ['required', 'string', $this->singleEmoji(...)],
             'name' => ['required', 'string', 'max:50', $this->uniqueInCategory(...)],
+            'description' => ['nullable', 'string', 'max:255'],
             'default_time_type' => ['required', Rule::enum(TimeType::class)],
         ];
     }
@@ -48,6 +49,7 @@ class StoreSubCategoryRequest extends FormRequest
             'emoji.required' => __('Please choose an emoji.'),
             'name.required' => __('Please enter a name.'),
             'name.max' => __('The name cannot be longer than 50 characters.'),
+            'description.max' => __('The description cannot be longer than 255 characters.'),
             'default_time_type.required' => __('Please choose a default time type.'),
             'default_time_type.enum' => __('Please choose a default time type again.'),
         ];
@@ -62,13 +64,16 @@ class StoreSubCategoryRequest extends FormRequest
     }
 
     /**
-     * @return array{emoji: string, name: string, default_time_type: TimeType}
+     * The sub-category to store, with no description when it is left empty.
+     *
+     * @return array{emoji: string, name: string, description: string|null, default_time_type: TimeType}
      */
     public function subCategoryAttributes(): array
     {
         return [
             'emoji' => $this->string('emoji')->toString(),
             'name' => $this->string('name')->toString(),
+            'description' => $this->filled('description') ? $this->string('description')->toString() : null,
             'default_time_type' => $this->enum('default_time_type', TimeType::class) ?? TimeType::Exact,
         ];
     }

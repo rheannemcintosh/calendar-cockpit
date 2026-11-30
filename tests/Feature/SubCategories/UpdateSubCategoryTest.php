@@ -47,7 +47,7 @@ test('the edit form is filled in with the sub-category\'s current emoji, name an
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('sub-categories/Edit')
-            ->where('subCategory', ['id' => $subCategory->id, 'emoji' => '💻', 'name' => 'Deep work', 'defaultTimeType' => 'exact'])
+            ->where('subCategory', ['id' => $subCategory->id, 'emoji' => '💻', 'name' => 'Deep work', 'description' => null, 'defaultTimeType' => 'exact'])
             ->where('category', ['id' => $subCategory->category_id, 'name' => 'Work', 'colour' => '#3B82F6'])
             ->where('timeTypes', TimeType::options()));
 });
@@ -164,7 +164,7 @@ test('the create calendar item form shows the sub-category\'s new emoji, name an
 
     $this->get(route('calendar-items.create'))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('categories.0.subCategories.0', ['id' => $subCategory->id, 'emoji' => '📅', 'name' => 'Meetings', 'defaultTimeType' => 'window']));
+            ->where('categories.0.subCategories.0', ['id' => $subCategory->id, 'emoji' => '📅', 'name' => 'Meetings', 'description' => null, 'defaultTimeType' => 'window']));
 });
 
 test('a user gets a not found page for another user\'s sub-category and nothing is saved', function () {

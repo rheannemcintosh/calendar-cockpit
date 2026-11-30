@@ -19,11 +19,12 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $category_id
  * @property string $emoji
  * @property string $name
+ * @property string|null $description
  * @property TimeType $default_time_type
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['emoji', 'name', 'default_time_type'])]
+#[Fillable(['emoji', 'name', 'description', 'default_time_type'])]
 class SubCategory extends Model
 {
     /** @use HasFactory<SubCategoryFactory> */
@@ -45,7 +46,7 @@ class SubCategory extends Model
     {
         return LogOptions::defaults()
             ->useLogName('sub_category')
-            ->logOnly(['category_id', 'emoji', 'name', 'default_time_type'])
+            ->logOnly(['category_id', 'emoji', 'name', 'description', 'default_time_type'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }

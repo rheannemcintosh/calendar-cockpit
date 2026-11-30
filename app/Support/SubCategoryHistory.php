@@ -23,6 +23,7 @@ final class SubCategoryHistory
     private const LABELS = [
         'category_id' => 'Category',
         'name' => 'Name',
+        'description' => 'Description',
         'emoji' => 'Emoji',
         'default_time_type' => 'Default time type',
     ];

@@ -289,6 +289,7 @@ class CalendarItemController extends Controller
                     'id' => $subCategory->id,
                     'emoji' => $subCategory->emoji,
                     'name' => $subCategory->name,
+                    'description' => $subCategory->description,
                     'defaultTimeType' => $subCategory->default_time_type->value,
                 ]),
             ]),
