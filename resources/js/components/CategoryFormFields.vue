@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ColourPicker from '@/components/ColourPicker.vue';
+import DescriptionField from '@/components/DescriptionField.vue';
 import InputError from '@/components/InputError.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-// The name, colour and preview fields shared by the create and edit category
-// forms. The parent wraps them in its own form.
+// The name, description, colour and preview fields shared by the create and
+// edit category forms. The parent wraps them in its own form.
 defineProps<{
     errors: Partial<Record<string, string>>;
 }>();
 
 const name = defineModel<string>('name', { default: '' });
+const description = defineModel<string>('description', { default: '' });
 const colour = defineModel<string>('colour', { default: '' });
 
 const previewColour = computed(() =>
@@ -33,6 +35,20 @@ const previewColour = computed(() =>
             :aria-invalid="errors.name ? true : undefined"
         />
         <InputError :message="errors.name" />
+    </div>
+
+    <div class="grid gap-2">
+        <Label for="description">
+            Description
+            <span class="text-muted-foreground font-normal">(optional)</span>
+        </Label>
+        <DescriptionField
+            id="description"
+            v-model="description"
+            placeholder="What this category is for"
+            :error="errors.description"
+            data-test="category-description"
+        />
     </div>
 
     <div class="grid gap-2">

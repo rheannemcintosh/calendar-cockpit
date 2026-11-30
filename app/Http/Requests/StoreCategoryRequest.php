@@ -18,6 +18,7 @@ class StoreCategoryRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:50', $this->uniqueForUser(...)],
+            'description' => ['nullable', 'string', 'max:255'],
             'colour' => ['required', 'string', 'regex:/^#?[0-9A-Fa-f]{6}$/'],
         ];
     }
@@ -30,20 +31,23 @@ class StoreCategoryRequest extends FormRequest
         return [
             'name.required' => __('Please enter a name.'),
             'name.max' => __('The name cannot be longer than 50 characters.'),
+            'description.max' => __('The description cannot be longer than 255 characters.'),
             'colour.required' => __('Please choose a colour.'),
             'colour.regex' => __('Please enter a valid hex code, such as #3B82F6.'),
         ];
     }
 
     /**
-     * The category to store, with the colour always starting with a #.
+     * The category to store, with no description when it is left empty and
+     * the colour always starting with a #.
      *
-     * @return array{name: string, colour: string}
+     * @return array{name: string, description: string|null, colour: string}
      */
     public function categoryAttributes(): array
     {
         return [
             'name' => $this->string('name')->toString(),
+            'description' => $this->filled('description') ? $this->string('description')->toString() : null,
             'colour' => '#'.ltrim($this->string('colour')->toString(), '#'),
         ];
     }

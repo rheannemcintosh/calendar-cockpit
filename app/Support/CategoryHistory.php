@@ -20,6 +20,7 @@ final class CategoryHistory
      */
     private const LABELS = [
         'name' => 'Name',
+        'description' => 'Description',
         'colour' => 'Colour',
     ];
 

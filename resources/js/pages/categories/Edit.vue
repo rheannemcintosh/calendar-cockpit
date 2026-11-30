@@ -8,7 +8,7 @@ import CreatedUpdated from '@/components/CreatedUpdated.vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { history, index } from '@/routes/categories';
-import type { CategoryOption, Timestamps } from '@/types';
+import type { EditableCategory, Timestamps } from '@/types';
 
 defineOptions({
     layout: {
@@ -29,12 +29,13 @@ defineOptions({
 
 const props = defineProps<{
     // The category being changed, as it is now.
-    category: CategoryOption;
+    category: EditableCategory;
     // When it was created and last updated.
     timestamps: Timestamps;
 }>();
 
 const name = ref(props.category.name);
+const description = ref(props.category.description ?? '');
 const colour = ref(props.category.colour);
 </script>
 
@@ -54,7 +55,7 @@ const colour = ref(props.category.colour);
         <div class="flex items-start justify-between gap-4">
             <Heading
                 title="Edit category"
-                description="Change its name or colour. Calendar items in it show the change too"
+                description="Change its name, description or colour. Calendar items in it show the change too"
             />
             <Button variant="outline" as-child>
                 <Link
@@ -78,6 +79,7 @@ const colour = ref(props.category.colour);
         >
             <CategoryFormFields
                 v-model:name="name"
+                v-model:description="description"
                 v-model:colour="colour"
                 :errors="errors"
             />
