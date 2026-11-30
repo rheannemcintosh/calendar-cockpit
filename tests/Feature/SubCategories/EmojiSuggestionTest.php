@@ -46,6 +46,17 @@ test('the candidates fit in one choice question and are each a single emoji', fu
     }
 });
 
+test('every starter sub-category emoji can be suggested', function () {
+    $missing = collect(config('starter-categories'))
+        ->flatMap(fn (array $category): array => $category['sub_categories'])
+        ->pluck('emoji')
+        ->reject(fn (string $emoji): bool => array_key_exists($emoji, EmojiSuggestionCandidates::ALL))
+        ->values()
+        ->all();
+
+    expect($missing)->toBe([]);
+});
+
 test('pages are told whether emoji suggestions are enabled', function (?string $key, bool $enabled) {
     config(['services.typesafe.key' => $key]);
 
