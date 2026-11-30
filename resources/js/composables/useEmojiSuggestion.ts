@@ -12,12 +12,14 @@ export type UseEmojiSuggestionReturn = {
     dismissHint: () => void;
 };
 
-// Fill in an empty emoji with one suggested for the sub-category's name once
-// the user stops typing it. An emoji filled in this way follows the name, and
-// the category, as they change, but one the user picked or typed is never
-// replaced: the suggestion is offered as a hint instead.
+// Fill in an empty emoji with one suggested for the sub-category's name and
+// description once the user stops typing either. An emoji filled in this way
+// follows the name, the description and the category as they change, but one
+// the user picked or typed is never replaced: the suggestion is offered as a
+// hint instead.
 export function useEmojiSuggestion(
     name: Ref<string>,
+    description: Ref<string>,
     emoji: Ref<string>,
     categoryId: MaybeRefOrGetter<number | null>,
 ): UseEmojiSuggestionReturn {
@@ -64,12 +66,18 @@ export function useEmojiSuggestion(
     const { loading, ask } = useNameSuggestion<{ emoji: string | null }>(name, {
         enabled: usePage().props.emojiSuggestionsEnabled,
         wanted: (query) => canFillIn() || canHint(query),
+        alsoWatch: [description],
         url: (query) => {
             const category = toValue(categoryId);
+            // The description is only sent when there is one.
+            const typedDescription = description.value.trim();
 
             return subCategories.emojiSuggestion.url({
                 query: {
                     name: query,
+                    ...(typedDescription
+                        ? { description: typedDescription }
+                        : {}),
                     ...(category ? { category_id: category } : {}),
                 },
             });

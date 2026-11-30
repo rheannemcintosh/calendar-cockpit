@@ -99,6 +99,100 @@ test('a suggestion can be asked for before a category is chosen', function () {
     Http::assertSent(fn (Request $request) => $request['state'] === ['sub_category' => 'Dog walk']);
 });
 
+test('the sub-category\'s description is sent alongside its name and category', function () {
+    Http::fake([JEV_URL => Http::response(jevAnswer('🏃', 0.97))]);
+    $user = User::factory()->create();
+    $category = Category::factory()->for($user)->create(['name' => 'Fitness', 'description' => null]);
+
+    $this->actingAs($user)
+        ->getJson(route('sub-categories.emoji-suggestion', [
+            'name' => 'Parkrun',
+            'description' => '  Saturday morning 5k runs  ',
+            'category_id' => $category->id,
+        ]))
+        ->assertOk()
+        ->assertExactJson(['emoji' => '🏃']);
+
+    Http::assertSent(fn (Request $request) => $request['state'] === [
+        'sub_category' => 'Parkrun',
+        'sub_category_description' => 'Saturday morning 5k runs',
+        'category' => 'Fitness',
+    ] && str_contains($request['questions']['emoji']['instructions'], 'descriptions'));
+});
+
+test('the category\'s description is sent alongside its name', function () {
+    Http::fake([JEV_URL => Http::response(jevAnswer('🧠', 0.97))]);
+    $user = User::factory()->create();
+    $category = Category::factory()->for($user)->create(['name' => 'Health', 'description' => 'Appointments with doctors and specialists']);
+
+    $this->actingAs($user)
+        ->getJson(route('sub-categories.emoji-suggestion', ['name' => 'Neurology', 'category_id' => $category->id]))
+        ->assertOk()
+        ->assertExactJson(['emoji' => '🧠']);
+
+    Http::assertSent(fn (Request $request) => $request['state'] === [
+        'sub_category' => 'Neurology',
+        'category' => 'Health',
+        'category_description' => 'Appointments with doctors and specialists',
+    ]);
+});
+
+test('the category\'s description is looked up, not taken from the request', function () {
+    Http::fake([JEV_URL => Http::response(jevAnswer('🏃', 0.97))]);
+    $user = User::factory()->create();
+    $category = Category::factory()->for($user)->create(['name' => 'Fitness', 'description' => 'Anything that gets me moving']);
+
+    $this->actingAs($user)
+        ->getJson(route('sub-categories.emoji-suggestion', [
+            'name' => 'Running',
+            'category_id' => $category->id,
+            'category_description' => 'Something else entirely',
+        ]))
+        ->assertOk();
+
+    Http::assertSent(fn (Request $request) => $request['state'] === [
+        'sub_category' => 'Running',
+        'category' => 'Fitness',
+        'category_description' => 'Anything that gets me moving',
+    ]);
+});
+
+test('without any descriptions, the emoji is suggested from the name and category, as before', function (array $query, ?string $categoryDescription) {
+    Http::fake([JEV_URL => Http::response(jevAnswer('🏃', 0.98))]);
+    $user = User::factory()->create();
+    $category = Category::factory()->for($user)->create(['name' => 'Fitness', 'description' => $categoryDescription]);
+
+    $this->actingAs($user)
+        ->getJson(route('sub-categories.emoji-suggestion', ['name' => 'Running', 'category_id' => $category->id, ...$query]))
+        ->assertOk()
+        ->assertExactJson(['emoji' => '🏃']);
+
+    Http::assertSent(fn (Request $request) => $request['state'] === ['sub_category' => 'Running', 'category' => 'Fitness']);
+})->with([
+    'no descriptions' => [[], null],
+    'a blank description' => [['description' => '   '], null],
+    'a blank category description' => [[], '   '],
+]);
+
+test('a description over 255 characters is rejected, and Jev is not asked', function () {
+    Http::fake();
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('sub-categories.emoji-suggestion', ['name' => 'Running', 'description' => str_repeat('a', 256)]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['description' => 'The description cannot be longer than 255 characters.']);
+
+    Http::assertNothingSent();
+});
+
+test('a description of exactly 255 characters is accepted', function () {
+    Http::fake([JEV_URL => Http::response(jevAnswer('🏃', 1.0))]);
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('sub-categories.emoji-suggestion', ['name' => 'Running', 'description' => str_repeat('a', 255)]))
+        ->assertOk();
+});
+
 test('there is no suggestion when Jev is not confident enough', function () {
     Http::fake([JEV_URL => Http::response(jevAnswer('👥', 0.32))]);
 

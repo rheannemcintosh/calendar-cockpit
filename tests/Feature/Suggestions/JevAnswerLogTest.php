@@ -72,6 +72,34 @@ test('an emoji answer is logged with what was sent', function () {
     );
 });
 
+test('an emoji answer is logged with the descriptions that were sent', function () {
+    fakeJevAnswerFor('emoji', '🧠', 0.93);
+    $user = User::factory()->create();
+    $category = Category::factory()->for($user)->create(['name' => 'Health', 'description' => 'Appointments with doctors and specialists']);
+
+    $this->actingAs($user)
+        ->getJson(route('sub-categories.emoji-suggestion', [
+            'name' => 'Neurology',
+            'description' => 'Seeing the neurologist about migraines',
+            'category_id' => $category->id,
+        ]))
+        ->assertExactJson(['emoji' => '🧠']);
+
+    assertJevAnswerLogged(
+        'Jev chose 🧠 "Thinking, brainstorming, learning or mental work" for the emoji question, with 0.93 confidence.',
+        'emoji',
+        [
+            'sub_category' => 'Neurology',
+            'sub_category_description' => 'Seeing the neurologist about migraines',
+            'category' => 'Health',
+            'category_description' => 'Appointments with doctors and specialists',
+        ],
+        '🧠',
+        'Thinking, brainstorming, learning or mental work',
+        0.93,
+    );
+});
+
 test('an emoji answer that is thrown away is still logged', function (string $choice, float $confidence, ?string $option, string $message) {
     fakeJevAnswerFor('emoji', $choice, $confidence);
 

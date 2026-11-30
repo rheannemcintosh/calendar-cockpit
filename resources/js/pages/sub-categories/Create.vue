@@ -87,7 +87,12 @@ const {
     hint: emojiHint,
     acceptHint: acceptEmojiHint,
     dismissHint: dismissEmojiHint,
-} = useEmojiSuggestion(name, emoji, () => Number(categoryId.value) || null);
+} = useEmojiSuggestion(
+    name,
+    description,
+    emoji,
+    () => Number(categoryId.value) || null,
+);
 
 const chosenCategory = computed(() =>
     props.categories.find(

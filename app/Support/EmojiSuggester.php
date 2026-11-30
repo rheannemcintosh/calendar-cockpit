@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Category;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -27,12 +28,13 @@ class EmojiSuggester
     }
 
     /**
-     * Suggest an emoji for a sub-category's name, and the name of the
-     * category it is in when there is one. Returns null, rather than failing,
-     * when there is no API key, Jev errors or times out, or Jev is not
-     * confident enough, so the forms carry on as normal without a suggestion.
+     * Suggest an emoji for a sub-category's name, and its description and the
+     * category it is in, with that category's description, when there are
+     * any. Returns null, rather than failing, when there is no API key, Jev
+     * errors or times out, or Jev is not confident enough, so the forms carry
+     * on as normal without a suggestion.
      */
-    public function suggest(string $name, ?string $categoryName = null): ?string
+    public function suggest(string $name, ?Category $category = null, ?string $description = null): ?string
     {
         if (! self::isEnabled()) {
             Log::debug('No TypeSafe API key is set, so no emoji is suggested. Set TYPESAFE_API_KEY.');
@@ -40,13 +42,17 @@ class EmojiSuggester
             return null;
         }
 
+        // A description is only sent when there is one, so a sub-category or
+        // category without one is sent just by its name, as before.
         $answer = $this->jev->choose(
             'emoji',
             array_filter([
                 'sub_category' => $name,
-                'category' => $categoryName,
-            ], fn (?string $value): bool => $value !== null && $value !== ''),
-            'Which emoji best represents this sub-category of a personal calendar, given its name and the category it belongs to? Choose "none" if no emoji fits the name.',
+                'sub_category_description' => $description,
+                'category' => $category?->name,
+                'category_description' => $category?->description,
+            ], fn (?string $value): bool => $value !== null && trim($value) !== ''),
+            'Which emoji best represents this sub-category of a personal calendar, given its name, the category it belongs to and, when the user has written them, the sub-category\'s and the category\'s descriptions? Choose "none" if no emoji fits the sub-category.',
             [
                 ...EmojiSuggestionCandidates::ALL,
                 self::NONE => 'None of these emoji fit the sub-category, or the name is not meaningful',
