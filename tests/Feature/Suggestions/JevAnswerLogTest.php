@@ -86,7 +86,7 @@ test('an emoji answer is logged with the descriptions that were sent', function 
         ->assertExactJson(['emoji' => '🧠']);
 
     assertJevAnswerLogged(
-        'Jev chose 🧠 "Thinking, brainstorming, learning or mental work" for the emoji question, with 0.93 confidence.',
+        'Jev chose 🧠 "The brain: neurology, brain health, thinking, learning or mental work" for the emoji question, with 0.93 confidence.',
         'emoji',
         [
             'sub_category' => 'Neurology',
@@ -95,7 +95,7 @@ test('an emoji answer is logged with the descriptions that were sent', function 
             'category_description' => 'Appointments with doctors and specialists',
         ],
         '🧠',
-        'Thinking, brainstorming, learning or mental work',
+        'The brain: neurology, brain health, thinking, learning or mental work',
         0.93,
     );
 });
@@ -110,8 +110,8 @@ test('an emoji answer that is thrown away is still logged', function (string $ch
     assertJevAnswerLogged($message, 'emoji', ['sub_category' => 'Neurology'], $choice, $option, $confidence);
 })->with([
     'not confident enough' => [
-        '🧠', 0.31, 'Thinking, brainstorming, learning or mental work',
-        'Jev chose 🧠 "Thinking, brainstorming, learning or mental work" for the emoji question, with 0.31 confidence.',
+        '🧠', 0.31, 'The brain: neurology, brain health, thinking, learning or mental work',
+        'Jev chose 🧠 "The brain: neurology, brain health, thinking, learning or mental work" for the emoji question, with 0.31 confidence.',
     ],
     'none fits' => [
         EmojiSuggester::NONE, 0.9, 'None of these emoji fit the sub-category, or the name is not meaningful',
