@@ -59,7 +59,7 @@ class SubCategorySuggester
         /** @var array<int, SubCategory> $subCategories */
         $subCategories = [];
 
-        /** @var array<int, array{category: string, sub_category: string}> $criteria */
+        /** @var array<int, array{category: string, category_description?: string, sub_category: string, sub_category_description?: string}> $criteria */
         $criteria = [];
 
         foreach ($categories as $category) {
@@ -69,10 +69,14 @@ class SubCategorySuggester
                 }
 
                 $subCategories[$subCategory->id] = $subCategory;
-                $criteria[$subCategory->id] = [
+                // A description is only sent when there is one, so an option
+                // without descriptions is sent just by its names, as before.
+                $criteria[$subCategory->id] = array_filter([
                     'category' => $category->name,
+                    'category_description' => $category->description,
                     'sub_category' => $subCategory->name,
-                ];
+                    'sub_category_description' => $subCategory->description,
+                ], fn (?string $value) => $value !== null);
             }
         }
 
@@ -83,7 +87,7 @@ class SubCategorySuggester
         $answer = $this->jev->choose(
             'sub_category',
             ['calendar_item' => $title],
-            'Which of these sub-categories in a personal calendar does this calendar item belong in, given its title? Each option is one of the user\'s sub-categories, with the category it is in. Choose "none" if the calendar item does not fit any of them, or the title is not meaningful.',
+            'Which of these sub-categories in a personal calendar does this calendar item belong in, given its title? Each option is one of the user\'s sub-categories, with the category it is in and, when the user has written them, descriptions of what belongs in the category and in the sub-category. Choose "none" if the calendar item does not fit any of them, or the title is not meaningful.',
             $criteria + [
                 self::NONE => 'None of these sub-categories fit the calendar item, or the title is not meaningful',
             ],
