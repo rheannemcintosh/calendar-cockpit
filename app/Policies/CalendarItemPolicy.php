@@ -27,4 +27,13 @@ class CalendarItemPolicy
             ? Response::allow()
             : Response::denyAsNotFound();
     }
+
+    /**
+     * Only the user who owns a calendar item can delete it, on the same terms
+     * as changing it.
+     */
+    public function delete(User $user, CalendarItem $calendarItem): Response
+    {
+        return $this->update($user, $calendarItem);
+    }
 }

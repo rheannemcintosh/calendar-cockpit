@@ -245,6 +245,23 @@ class CalendarItemController extends Controller
     }
 
     /**
+     * Delete the calendar item, which takes its flags off it, then return to
+     * the calendar view it was deleted from, on the day it started.
+     */
+    public function destroy(Request $request, CalendarItem $calendarItem): RedirectResponse
+    {
+        $request->validate(['view' => ['nullable', Rule::enum(CalendarView::class)]]);
+
+        $view = $request->enum('view', CalendarView::class) ?? CalendarView::List;
+
+        $calendarItem->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Calendar item deleted.')]);
+
+        return redirect($view->url($calendarItem->starts_at, $request->user()));
+    }
+
+    /**
      * Show each change made to the calendar item, newest first, with when it
      * was made in the user's timezone, and the calendar view it was opened
      * from, which going back returns to.
