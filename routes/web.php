@@ -38,8 +38,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('calendar-items.sub-category-suggestion');
 
     Route::resource('calendar-items', CalendarItemController::class)
-        ->only(['index', 'create', 'store', 'edit', 'update'])
-        ->middlewareFor(['edit', 'update'], 'can:update,calendar_item');
+        ->only(['index', 'create', 'store', 'edit', 'update', 'destroy'])
+        ->middlewareFor(['edit', 'update'], 'can:update,calendar_item')
+        ->middlewareFor('destroy', 'can:delete,calendar_item');
 
     Route::get('locations/search', LocationSearchController::class)
         ->middleware('throttle:60,1')
