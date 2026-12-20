@@ -20,7 +20,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -81,7 +80,7 @@ class CalendarItemController extends Controller
     {
         $day = $date === null ? $request->user()->today() : self::dayFrom($date);
 
-        $calendarItems = self::onTimeline($request, $day, $day->addDay());
+        $calendarItems = $request->user()->calendarItemsOnTimeline($day, $day->addDay());
 
         return Inertia::render('calendar-items/Day', [
             'date' => $day->toDateString(),
@@ -106,7 +105,7 @@ class CalendarItemController extends Controller
         $weekStart = CarbonImmutable::instance(CalendarItemTimeline::weekStart($day));
         $weekEnd = $weekStart->addDays(6);
 
-        $calendarItems = self::onTimeline($request, $weekStart, $weekEnd->addDay());
+        $calendarItems = $request->user()->calendarItemsOnTimeline($weekStart, $weekEnd->addDay());
 
         $range = CalendarItemTimeline::weekRange($weekStart);
 
@@ -319,26 +318,6 @@ class CalendarItemController extends Controller
             ]),
             'locationSearch' => filled(config('services.mapbox.token')),
         ];
-    }
-
-    /**
-     * The user's calendar items, in start order, that are on a timeline from
-     * one moment to another, either themselves or with the time before or
-     * after them, which can reach onto it from a day either side.
-     *
-     * @return Collection<int, CalendarItem>
-     */
-    private static function onTimeline(Request $request, CarbonImmutable $from, CarbonImmutable $until): Collection
-    {
-        return $request->user()->calendarItems()
-            ->where('starts_at', '<', $until->addMinutes(CalendarItem::MAX_EXTRA_MINUTES))
-            ->where('ends_at', '>', $from->subMinutes(CalendarItem::MAX_EXTRA_MINUTES))
-            ->with(['subCategory.category', 'flags'])
-            ->orderBy('starts_at')
-            ->orderBy('id')
-            ->get()
-            ->filter(fn (CalendarItem $calendarItem): bool => $calendarItem->startsWithTimeBefore() < $until && $calendarItem->endsWithTimeAfter() > $from)
-            ->values();
     }
 
     /**

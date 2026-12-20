@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -55,6 +56,26 @@ class User extends Authenticatable implements PasskeyUser
     public function calendarItems(): HasMany
     {
         return $this->hasMany(CalendarItem::class);
+    }
+
+    /**
+     * The user's calendar items, in start order, that are on a timeline from
+     * one moment to another, either themselves or with the time before or
+     * after them, which can reach onto it from a day either side.
+     *
+     * @return Collection<int, CalendarItem>
+     */
+    public function calendarItemsOnTimeline(CarbonImmutable $from, CarbonImmutable $until): Collection
+    {
+        return $this->calendarItems()
+            ->where('starts_at', '<', $until->addMinutes(CalendarItem::MAX_EXTRA_MINUTES))
+            ->where('ends_at', '>', $from->subMinutes(CalendarItem::MAX_EXTRA_MINUTES))
+            ->with(['subCategory.category', 'flags'])
+            ->orderBy('starts_at')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (CalendarItem $calendarItem): bool => $calendarItem->startsWithTimeBefore() < $until && $calendarItem->endsWithTimeAfter() > $from)
+            ->values();
     }
 
     /**
