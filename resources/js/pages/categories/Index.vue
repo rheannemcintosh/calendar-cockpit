@@ -277,9 +277,7 @@ function closeDeleteDialog(open: boolean): void {
                         >
                             <caption class="sr-only">
                                 Sub-categories in
-                                {{
-                                    category.name
-                                }}
+                                {{ category.name }}
                             </caption>
                             <thead class="text-muted-foreground bg-muted/50">
                                 <tr>
