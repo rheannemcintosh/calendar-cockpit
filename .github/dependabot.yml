@@ -21,9 +21,11 @@ updates:
     ignore:
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # vite-plus needs the vite alias in package.json on exactly the same version, and
-      # Dependabot can only change one of the two, which fails the build. Update both
-      # by hand instead (see "Updating Vite+" in the README).
+      # vite-plus needs the vite alias in package.json on the exact version of
+      # @voidzero-dev/vite-plus-core it depends on, and Dependabot can only change one
+      # of the two, which fails the build. Update both by hand instead: run
+      # `npm view vite-plus dependencies.vite` to see which core version goes with the
+      # latest vite-plus, then set it in both devDependencies and overrides.
       - dependency-name: "vite-plus"
       - dependency-name: "vite"
     groups:
