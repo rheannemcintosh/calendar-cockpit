@@ -49,4 +49,10 @@ return [
         ],
     ],
 
+    // The user the local MCP server (php artisan mcp:start calendar-cockpit)
+    // acts as, since no one is signed in when it starts. Local only.
+    'mcp' => [
+        'local_user_email' => env('MCP_LOCAL_USER_EMAIL'),
+    ],
+
 ];

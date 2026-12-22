@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Mcp\Servers;
+
+use App\Mcp\Tools\ListDayCalendarItems;
+use Laravel\Mcp\Server;
+use Laravel\Mcp\Server\Attributes\Instructions;
+use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Attributes\Version;
+
+#[Name('Calendar Cockpit')]
+#[Version('0.1.0')]
+#[Instructions(<<<'INSTRUCTIONS'
+    Calendar Cockpit is a personal calendar for life outside work. Each calendar
+    item can have a sub-category, which belongs to a category, and flags that say
+    what kind of commitment it is. Its firmness says how settled it is: Confirmed,
+    Tentative or Idea. Its time type says how to read its times: Exact (starts and
+    ends at those times), Between (a booked slot it could happen any time in), Set
+    aside (time set aside for it) or About (roughly then). Times are the user's own
+    local times, with no timezone offset.
+    INSTRUCTIONS)]
+class CalendarCockpitServer extends Server
+{
+    protected array $tools = [
+        ListDayCalendarItems::class,
+    ];
+
+    protected array $resources = [
+        //
+    ];
+
+    protected array $prompts = [
+        //
+    ];
+}
