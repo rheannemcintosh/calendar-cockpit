@@ -160,7 +160,7 @@ test('the approval page says who is asking, for what, and where it sends you', f
             ->where('client', ['id' => $clientId, 'name' => 'Claude'])
             ->where('redirectHost', 'claude.ai')
             ->where('email', $user->email)
-            ->where('scopes', ['See your calendar items'])
+            ->where('scopes', ['See your calendar items, categories, sub-categories and flags'])
             ->where('authToken', session('authToken')));
 });
 

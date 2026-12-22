@@ -2,8 +2,7 @@
 
 namespace App\Mcp\Tools;
 
-use App\Models\CalendarItem;
-use App\Models\Flag;
+use App\Mcp\CalendarItemDetails;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -41,9 +40,7 @@ class ListDayCalendarItems extends Tool
 
         return Response::structured([
             'date' => $day->toDateString(),
-            'calendarItems' => $user->calendarItemsOnTimeline($day, $day->addDay())
-                ->map(fn (CalendarItem $calendarItem): array => self::calendarItem($calendarItem))
-                ->all(),
+            'calendarItems' => CalendarItemDetails::list($user->calendarItemsOnTimeline($day, $day->addDay())),
         ]);
     }
 
@@ -58,36 +55,6 @@ class ListDayCalendarItems extends Tool
             'date' => $schema->string()
                 ->format('date')
                 ->description('The day to list, as YYYY-MM-DD. Leave it out for today in the user\'s timezone.'),
-        ];
-    }
-
-    /**
-     * A calendar item as the tool returns it.
-     *
-     * @return array<string, mixed>
-     */
-    private static function calendarItem(CalendarItem $calendarItem): array
-    {
-        return [
-            'id' => $calendarItem->id,
-            'title' => $calendarItem->title,
-            'allDay' => $calendarItem->all_day,
-            'startsAt' => $calendarItem->starts_at->format('Y-m-d\TH:i'),
-            'endsAt' => $calendarItem->ends_at->format('Y-m-d\TH:i'),
-            'minutesBefore' => $calendarItem->minutes_before,
-            'minutesAfter' => $calendarItem->minutes_after,
-            'timeType' => $calendarItem->time_type->label(),
-            'firmness' => $calendarItem->firmness->label(),
-            'category' => $calendarItem->subCategory?->category->name,
-            'subCategory' => $calendarItem->subCategory ? [
-                'name' => $calendarItem->subCategory->name,
-                'emoji' => $calendarItem->subCategory->emoji,
-            ] : null,
-            'flags' => $calendarItem->flags->map(fn (Flag $flag): string => $flag->name)->values()->all(),
-            'location' => $calendarItem->location_name !== null ? [
-                'name' => $calendarItem->location_name,
-                'address' => $calendarItem->location_address,
-            ] : null,
         ];
     }
 }
