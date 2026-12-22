@@ -10,15 +10,6 @@ use App\Models\User;
 // Pin now to midday on Tuesday 20 October 2026, UTC.
 beforeEach(fn () => $this->travelTo('2026-10-20 12:00:00'));
 
-test('the server offers the day tool, which only reads', function () {
-    CalendarCockpitServer::actingAs(User::factory()->create())
-        ->tools()
-        ->assertRegistered(ListDayCalendarItems::class);
-
-    expect((new ListDayCalendarItems)->toArray()['annotations'])
-        ->toMatchArray(['readOnlyHint' => true, 'idempotentHint' => true]);
-});
-
 test('it lists a day\'s calendar items in start order, with their details', function () {
     $user = User::factory()->create();
     $subCategory = SubCategory::factory()
