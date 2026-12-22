@@ -5,7 +5,8 @@
  * A stand-in for curl, for the Easy Auth script test. See lib.php. It answers the
  * check that visitors are sent to Microsoft sign-in the way Easy Auth does: a client
  * that looks like a browser is redirected once the app is set to redirect, and any
- * other client, such as plain curl, gets 401.
+ * other client, such as plain curl, gets 401. A path left out of sign-in is answered
+ * by the app itself.
  */
 
 require __DIR__.'/lib.php';
@@ -29,7 +30,11 @@ foreach ($state['apps'] as $candidate) {
 $looksLikeABrowser = str_starts_with($agent, 'Mozilla/');
 $redirecting = $app !== null && ($app['auth']['action'] ?? '') === 'RedirectToLoginPage';
 
-if ($state['curl_not_yet'] > 0) {
+$excluded = in_array(parse_url($url, PHP_URL_PATH), $app['auth']['excluded_paths'] ?? [], true);
+
+if ($excluded) {
+    $result = getenv('FAKE_CURL_NEVER') === '1' ? '404' : '200';
+} elseif ($state['curl_not_yet'] > 0) {
     $state['curl_not_yet']--;
     $result = '403 ';
 } elseif (getenv('FAKE_CURL_NEVER') === '1' || ! $redirecting) {

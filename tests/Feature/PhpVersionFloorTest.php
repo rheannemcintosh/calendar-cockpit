@@ -77,6 +77,9 @@ function phpFloorExpandRanges(string $constraint): string
 
 function phpFloorSatisfies(string $version, string $constraint): bool
 {
+    // An operator may have a space after it, as in >= 7.
+    $constraint = preg_replace('/([<>=!~^])\s+(?=v?\d)/', '$1', $constraint);
+
     foreach (preg_split('/\s*\|\|?\s*/', phpFloorExpandRanges(trim($constraint))) as $alternative) {
         $clauses = array_filter(preg_split('/[\s,]+/', trim($alternative)));
 
@@ -137,5 +140,7 @@ test('the checker itself understands the constraints packages use', function (st
     ['8.6.0', '>=8.2 <8.6', false],
     ['8.4.1', '>=8.2,<8.6', true],
     ['8.4.1', '>=8.2|>=9', true],
+    ['8.4.1', '>= 7', true],
+    ['8.4.1', '>= 8.5', false],
     ['8.4.1', 'something unexpected', true],
 ]);

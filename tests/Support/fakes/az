@@ -206,6 +206,7 @@ switch ($command) {
             null => '',
             'properties.configuration.ingress.fqdn' => $state['apps'][$name]['fqdn'],
             'properties.latestRevisionName' => $state['apps'][$name]['revision'],
+            "properties.template.containers[0].env[?name=='PASSPORT_PRIVATE_KEY'].name" => isset($state['apps'][$name]['env_vars']['PASSPORT_PRIVATE_KEY']) ? 'PASSPORT_PRIVATE_KEY' : '',
             default => fake_unsupported("query {$query} for az {$command}"),
         };
         break;
@@ -267,6 +268,7 @@ switch ($command) {
         $auth['enabled'] = fake_opt($args, ['--enabled']) === 'true';
         $auth['action'] = fake_opt($args, ['--unauthenticated-client-action']);
         $auth['redirect_provider'] = fake_opt($args, ['--redirect-provider']);
+        $auth['excluded_paths'] = array_filter(explode(',', (string) fake_opt($args, ['--excluded-paths'])));
         $auth['token_store'] = in_array('--token-store', $args, true);
         break;
 

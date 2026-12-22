@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Tests\Support\AzureHarness;
 
 /*
@@ -111,7 +113,7 @@ test('a client secret is created for two years, stored in the app and never prin
 test('the app is restarted so it picks up a new secret', function () {
     $result = easyauth($this);
 
-    expect($this->azure->state()['restarts'])->toBe(['acme-tracker--0000001'])
+    expect($this->azure->state()['restarts'])->toBe([$this->azure->state()['apps']['acme-tracker']['revision']])
         ->and($result->output())->toContain('Restarting the app');
 });
 
@@ -289,7 +291,7 @@ test('when the settings take a moment to apply it waits and checks again', funct
 
     expect($result->successful())->toBeTrue($result->errorOutput())
         ->and($result->output())->toContain('not yet (got: 403 ), waiting (2/6)')
-        ->and($this->azure->calls('curl'))->toHaveCount(3)
+        ->and($this->azure->calls('curl'))->toHaveCount(4)
         ->and($result->output())->toContain('Redirect check   : visitors are sent to Microsoft sign-in');
 });
 
@@ -297,8 +299,9 @@ test('a redirect that is never confirmed is reported without failing the run', f
     $result = easyauth($this, ['FAKE_CURL_NEVER' => '1']);
 
     expect($result->successful())->toBeTrue($result->errorOutput())
-        ->and($this->azure->calls('curl'))->toHaveCount(6)
-        ->and($result->output())->toContain('NOT confirmed yet')
+        ->and($this->azure->calls('curl'))->toHaveCount(9)
+        ->and($result->output())->toContain('Redirect check   : NOT confirmed yet')
+        ->and($result->output())->toContain('MCP check        : NOT confirmed yet (got: 404)')
         ->and($result->output())->not->toContain('Redirect check   : visitors are sent to Microsoft sign-in');
 });
 
@@ -341,4 +344,49 @@ test('a secret with plenty of time left is not warned about', function () {
     $result = easyauth($this);
 
     expect($result->output())->not->toContain('WARNING');
+});
+
+test('only the paths an MCP client calls itself skip Microsoft sign-in', function () {
+    $result = easyauth($this);
+
+    expect($this->azure->state()['apps']['acme-tracker']['auth']['excluded_paths'])->toBe([
+        '/mcp',
+        '/oauth/register',
+        '/oauth/token',
+        '/.well-known/oauth-protected-resource',
+        '/.well-known/oauth-protected-resource/mcp',
+        '/.well-known/oauth-authorization-server',
+    ])->and($result->output())->toContain('MCP check        : Claude can reach https://'.EASYAUTH_ADDRESS.'/mcp');
+});
+
+test('the paths that skip Microsoft sign-in are all ones the app answers', function () {
+    easyauth($this);
+
+    foreach ($this->azure->state()['apps']['acme-tracker']['auth']['excluded_paths'] as $path) {
+        $methods = collect(['GET', 'POST'])->filter(fn (string $method) => rescue(fn () => Route::getRoutes()->match(Request::create($path, $method)), report: false) !== null);
+
+        expect($methods)->not->toBeEmpty("Nothing answers {$path}");
+    }
+});
+
+test('the keys that sign access tokens are stored before the paths open, never printed, and kept on a re-run', function () {
+    $result = easyauth($this);
+    $app = $this->azure->state()['apps']['acme-tracker'];
+    [$private, $public] = array_map(
+        fn (string $name) => str_replace('\\n', "\n", $app['secrets'][$name]),
+        ['passport-private-key', 'passport-public-key'],
+    );
+
+    expect(openssl_pkey_get_details(openssl_pkey_get_private($private))['key'])->toBe(trim($public)."\n")
+        ->and($app['secrets']['passport-private-key'])->not->toContain("\n")
+        ->and($app['env_vars']['PASSPORT_PRIVATE_KEY'])->toBe('secretref:passport-private-key')
+        ->and($app['env_vars']['PASSPORT_PUBLIC_KEY'])->toBe('secretref:passport-public-key')
+        ->and($result->output().$result->errorOutput())->not->toContain('PRIVATE KEY')
+        ->and($this->azure->position('az containerapp secret set'))->toBeLessThan($this->azure->position('az containerapp auth update'));
+
+    easyauth($this);
+
+    expect($this->azure->state()['apps']['acme-tracker']['secrets'])->toBe($app['secrets'])
+        ->and($this->azure->calls('az containerapp secret set'))->toHaveCount(1)
+        ->and($this->azure->calls('az containerapp update'))->toHaveCount(1);
 });
