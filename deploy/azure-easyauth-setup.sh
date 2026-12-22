@@ -22,6 +22,12 @@
 #                     unauthenticated visitors redirected to sign in (HTTP 302),
 #                     HTTPS required, and the app restarted so it picks up the
 #                     sign-in secret
+#   signing keys      a key pair the app signs MCP access tokens with, stored as
+#                     secrets in the container app and made only once. Key files
+#                     would be lost each time the app scales to zero
+#   open paths        the few paths an MCP client such as Claude calls itself,
+#                     which skip Microsoft sign-in (see OPEN_PATHS). The app
+#                     checks for its own access token on them instead
 #
 # The Microsoft provider needs the registration to prove itself with a client
 # secret. Container Apps offers no non-expiring alternative, so the secret expires
@@ -66,6 +72,13 @@ SECRET_YEARS=2
 WARN_DAYS=60
 DEFAULT_ACCESS_ROLE="00000000-0000-0000-0000-000000000000"
 BROWSER_AGENT="Mozilla/5.0"
+
+# The paths left out of Microsoft sign-in, because Claude's servers call them and
+# cannot sign in to Microsoft. They match the routes in routes/ai.php. Each is given
+# in full: Azure does not document wildcards here. /oauth/authorize, where you approve
+# access, is not one of them: you open that in your browser, so it stays protected.
+MCP_METADATA_PATH="/.well-known/oauth-protected-resource/mcp"
+OPEN_PATHS="/mcp,/oauth/register,/oauth/token,/.well-known/oauth-protected-resource,$MCP_METADATA_PATH,/.well-known/oauth-authorization-server"
 
 # ----------------------------------------------------------------------------
 echo "==> Azure CLI"
@@ -226,6 +239,31 @@ else
     --output none
 fi
 
+# Before the paths are opened, so the app can always check the tokens sent to them.
+echo "==> Signing keys for MCP access tokens"
+if [[ -n "$(az containerapp secret list --resource-group "$RESOURCE_GROUP" --name "$ACA_APP" --query "[?name=='passport-private-key'].name" -o tsv)" ]]; then
+  echo "    reusing"
+else
+  echo "    creating"
+  # Held in variables only, like the client secret. On one line, with \n for each line
+  # break, which Passport turns back.
+  private_key="$(openssl genrsa 2048 2>/dev/null)"
+  public_key="$(printf '%s\n' "$private_key" | openssl rsa -pubout 2>/dev/null)"
+  az containerapp secret set \
+    --resource-group "$RESOURCE_GROUP" \
+    --name "$ACA_APP" \
+    --secrets "passport-private-key=${private_key//$'\n'/\\n}" "passport-public-key=${public_key//$'\n'/\\n}" \
+    --output none
+fi
+# Checked apart from the secrets, to finish a run that stopped in between.
+if [[ -z "$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$ACA_APP" --query "properties.template.containers[0].env[?name=='PASSPORT_PRIVATE_KEY'].name" -o tsv)" ]]; then
+  az containerapp update \
+    --resource-group "$RESOURCE_GROUP" \
+    --name "$ACA_APP" \
+    --set-env-vars PASSPORT_PRIVATE_KEY=secretref:passport-private-key PASSPORT_PUBLIC_KEY=secretref:passport-public-key \
+    --output none
+fi
+
 echo "==> Redirect visitors who are not signed in to Microsoft sign-in"
 # Azure says the app "must be restarted in order for secret changes to take
 # effect", so restart it when the secret is new. Also restart when this run is
@@ -244,6 +282,7 @@ az containerapp auth update \
   --enabled true \
   --unauthenticated-client-action RedirectToLoginPage \
   --redirect-provider azureactivedirectory \
+  --excluded-paths "$OPEN_PATHS" \
   --require-https true \
   --proxy-convention Standard \
   --yes \
@@ -268,6 +307,7 @@ warn_after="$(date -u -v+${WARN_DAYS}d +%Y-%m-%d 2>/dev/null || date -u -d "+${W
 # Check that it worked
 # ----------------------------------------------------------------------------
 verified="skipped"
+mcp_verified="skipped"
 if is_set "${VERIFY:-true}"; then
   echo "==> Checking that visitors are sent to Microsoft sign-in"
   verified="no"
@@ -283,6 +323,18 @@ if is_set "${VERIFY:-true}"; then
         ;;
     esac
     echo "    not yet (got: ${result:-nothing}), waiting ($attempt/6)"
+    sleep "${VERIFY_DELAY:-10}"
+  done
+
+  echo "==> Checking that Claude can reach the MCP server's sign-in details"
+  mcp_verified="no"
+  for attempt in 1 2 3; do
+    result="$(curl -s -o /dev/null --max-time 60 -w '%{http_code}' "https://$FQDN$MCP_METADATA_PATH" || true)"
+    if [[ "$result" == "200" ]]; then
+      mcp_verified="yes"
+      break
+    fi
+    echo "    not yet (got: ${result:-nothing}), waiting ($attempt/3)"
     sleep "${VERIFY_DELAY:-10}"
   done
 fi
@@ -303,6 +355,11 @@ case "$verified" in
   no) echo "  Redirect check   : NOT confirmed yet. Settings can take a few minutes to apply, so try:  curl -sI -A Mozilla/5.0 -H 'Accept: text/html' https://$FQDN/" ;;
 esac
 
+case "$mcp_verified" in
+  yes) echo "  MCP check        : Claude can reach https://$FQDN/mcp" ;;
+  no) echo "  MCP check        : NOT confirmed yet (got: ${result:-nothing}). 401 means the paths are not open yet; 404 means the live app is older than its MCP server." ;;
+esac
+
 if [[ -n "$secret_end_date" && ! "$secret_end_date" > "$warn_after" ]]; then
   echo
   echo "WARNING: the client secret expires on $secret_end_date, within $WARN_DAYS days."
@@ -317,5 +374,7 @@ NEXT STEPS
      own login behind Microsoft sign-in.
   3. To check that nobody else gets in, open the address in a private window and
      sign in with a different Microsoft account. It should be refused.
+  4. To use the app from Claude, open it first so it is awake, then add
+     https://$FQDN/mcp as a custom connector in Claude's settings.
 ============================================================================
 EOF

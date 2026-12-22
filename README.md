@@ -205,6 +205,22 @@ The app is available at `http://localhost:8000`. Register an account at `/regist
 | `MAPBOX_ACCESS_TOKEN` | Turns on location search. Create a token in your [Mapbox account](https://account.mapbox.com/access-tokens/).                             |
 | `TYPESAFE_API_KEY`    | Turns on Jev's emoji, category and sub-category suggestions. Create a key in the [TypeSafe AI console](https://console.typesafe.ai/keys). |
 
+### Using It from Claude
+
+Claude can read your calendar items through the app's [MCP](https://modelcontextprotocol.io/) server at `/mcp`. It signs in with OAuth, using [Laravel Passport](https://laravel.com/docs/13.x/passport): you approve it once in the browser, and it only ever sees your own items.
+
+On the live site, `deploy/azure-easyauth-setup.sh` sets this up. It stores the keys that sign access tokens, and leaves the few paths Claude's servers call out of Microsoft sign-in. The rest of the site, including the page where you approve access, stays behind it.
+
+1. Open the live site first, so it's awake. Claude only waits 10 seconds while connecting, and the app can take longer than that to start from zero.
+2. In Claude's settings, add a custom connector with the address `https://<live site>/mcp`.
+3. Sign in and approve access. It lasts 90 days.
+
+To try it on your own machine, make the signing keys once, then point an MCP client such as Claude Code at `http://localhost:8000/mcp`:
+
+```bash
+./vendor/bin/sail artisan passport:keys
+```
+
 ### Running the Tests
 
 The tests run against the `laravel_testing` database inside Sail:
