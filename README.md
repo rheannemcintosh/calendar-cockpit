@@ -207,7 +207,7 @@ The app is available at `http://localhost:8000`. Register an account at `/regist
 
 ### Using It from Claude
 
-Claude can read your calendar items, a day, week or month at a time, and your categories, sub-categories and flags, through the app's [MCP](https://modelcontextprotocol.io/) server at `/mcp`. It signs in with OAuth, using [Laravel Passport](https://laravel.com/docs/13.x/passport): you approve it once in the browser, and it only ever sees what's yours.
+Claude can read your calendar items, a day, week or month at a time, and your categories, sub-categories and flags, through the app's [MCP](https://modelcontextprotocol.io/) server at `/mcp`. It can also add calendar items, following the same rules as the create form. It signs in with OAuth, using [Laravel Passport](https://laravel.com/docs/13.x/passport): you approve it once in the browser, and it only ever sees and adds to what's yours.
 
 On the live site, `deploy/azure-easyauth-setup.sh` sets this up. It stores the keys that sign access tokens, and leaves the few paths Claude's servers call out of Microsoft sign-in. The rest of the site, including the page where you approve access, stays behind it.
 

@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Calendar items as the MCP tools return them, with the same details whichever
- * tool lists them.
+ * tool returns them.
  */
 class CalendarItemDetails
 {
@@ -24,7 +24,7 @@ class CalendarItemDetails
     /**
      * @return array<string, mixed>
      */
-    private static function of(CalendarItem $calendarItem): array
+    public static function of(CalendarItem $calendarItem): array
     {
         return [
             'id' => $calendarItem->id,
