@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CreateCalendarItem;
 use App\Enums\CalendarView;
 use App\Enums\Firmness;
 use App\Enums\TimeType;
@@ -170,13 +171,9 @@ class CalendarItemController extends Controller
         return Inertia::render('calendar-items/Create', self::formOptions($request));
     }
 
-    public function store(StoreCalendarItemRequest $request): RedirectResponse
+    public function store(StoreCalendarItemRequest $request, CreateCalendarItem $createCalendarItem): RedirectResponse
     {
-        DB::transaction(function () use ($request): void {
-            $request->user()->calendarItems()
-                ->create($request->calendarItemAttributes())
-                ->flags()->attach($request->flagIds());
-        });
+        $createCalendarItem->handle($request->user(), $request);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Calendar item created.')]);
 

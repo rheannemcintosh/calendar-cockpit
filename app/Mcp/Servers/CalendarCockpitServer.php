@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\AddCalendarItem;
 use App\Mcp\Tools\ListCategoriesAndFlags;
 use App\Mcp\Tools\ListDayCalendarItems;
 use App\Mcp\Tools\ListMonthCalendarItems;
@@ -24,6 +25,10 @@ use Laravel\Mcp\Server\Attributes\Version;
 
     The categories, sub-categories and flags are the user's own, so use their names
     when talking about the calendar.
+
+    When the user tells you about a plan, add it with add-calendar-item. Ask for a
+    title, date or time they haven't given rather than guessing, and look at that
+    day first if you aren't sure whether it is already on the calendar.
     INSTRUCTIONS)]
 class CalendarCockpitServer extends Server
 {
@@ -32,6 +37,7 @@ class CalendarCockpitServer extends Server
         ListWeekCalendarItems::class,
         ListMonthCalendarItems::class,
         ListCategoriesAndFlags::class,
+        AddCalendarItem::class,
     ];
 
     protected array $resources = [
