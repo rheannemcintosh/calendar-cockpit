@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CreateCalendarItem;
+use App\Actions\UpdateCalendarItem;
 use App\Enums\CalendarView;
 use App\Enums\Firmness;
 use App\Enums\TimeType;
@@ -21,7 +22,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -228,12 +228,9 @@ class CalendarItemController extends Controller
      * Save the calendar item's new details and flags, then return to the
      * calendar view it was edited from, on the day it now starts.
      */
-    public function update(UpdateCalendarItemRequest $request, CalendarItem $calendarItem): RedirectResponse
+    public function update(UpdateCalendarItemRequest $request, CalendarItem $calendarItem, UpdateCalendarItem $updateCalendarItem): RedirectResponse
     {
-        DB::transaction(function () use ($request, $calendarItem): void {
-            $calendarItem->update($request->calendarItemAttributes());
-            $calendarItem->flags()->sync($request->flagIds());
-        });
+        $updateCalendarItem->handle($calendarItem, $request);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Calendar item updated.')]);
 

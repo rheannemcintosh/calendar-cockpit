@@ -5,6 +5,7 @@ use App\Models\User;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\Client;
+use Spatie\Activitylog\Models\Activity;
 
 /*
  * Signing Claude in to the MCP server, the way a real MCP client does it: find the
@@ -79,11 +80,16 @@ function tokensFor(object $test, User $user): array
 
 function callDayTool(object $test, ?string $token = null): TestResponse
 {
+    return callTool($test, 'list-day-calendar-items', ['date' => '2026-10-21'], $token);
+}
+
+function callTool(object $test, string $name, array $arguments, ?string $token = null): TestResponse
+{
     return $test->postJson('/mcp', [
         'jsonrpc' => '2.0',
         'id' => 1,
         'method' => 'tools/call',
-        'params' => ['name' => 'list-day-calendar-items', 'arguments' => ['date' => '2026-10-21']],
+        'params' => ['name' => $name, 'arguments' => $arguments],
     ], $token === null ? [] : ['Authorization' => "Bearer {$token}"]);
 }
 
@@ -160,7 +166,7 @@ test('the approval page says who is asking, for what, and where it sends you', f
             ->where('client', ['id' => $clientId, 'name' => 'Claude'])
             ->where('redirectHost', 'claude.ai')
             ->where('email', $user->email)
-            ->where('scopes', ['See your calendar items, categories, sub-categories and flags, and add calendar items'])
+            ->where('scopes', ['See your calendar items, categories, sub-categories and flags, and add, change and delete calendar items'])
             ->where('authToken', session('authToken')));
 });
 
@@ -195,6 +201,19 @@ test('once approved, the token reaches only that user\'s calendar items', functi
         ->assertOk()
         ->assertJsonCount(1, 'result.structuredContent.calendarItems')
         ->assertJsonPath('result.structuredContent.calendarItems.0.title', 'Mine');
+});
+
+test('a change made with the token is logged as made by its user', function () {
+    $user = User::factory()->create();
+    $calendarItem = CalendarItem::factory()->for($user)->create(['title' => 'Check-up']);
+
+    callTool($this, 'change-calendar-item', ['id' => $calendarItem->id, 'title' => 'Dentist'], tokensFor($this, $user)['access_token'])
+        ->assertOk()
+        ->assertJsonPath('result.structuredContent.calendarItem.title', 'Dentist');
+
+    $activity = Activity::query()->whereMorphedTo('subject', $calendarItem)->latest('id')->firstOrFail();
+    expect($activity->event)->toBe('updated')
+        ->and($activity->causer->is($user))->toBeTrue();
 });
 
 test('a token lasts 90 days, and can be renewed', function () {
