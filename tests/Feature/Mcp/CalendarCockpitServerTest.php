@@ -2,6 +2,8 @@
 
 use App\Mcp\Servers\CalendarCockpitServer;
 use App\Mcp\Tools\AddCalendarItem;
+use App\Mcp\Tools\ChangeCalendarItem;
+use App\Mcp\Tools\DeleteCalendarItem;
 use App\Mcp\Tools\ListCategoriesAndFlags;
 use App\Mcp\Tools\ListDayCalendarItems;
 use App\Mcp\Tools\ListMonthCalendarItems;
@@ -31,3 +33,13 @@ test('the server offers adding a calendar item, which changes the calendar witho
         ->toMatchArray(['destructiveHint' => false])
         ->not->toHaveKeys(['readOnlyHint', 'idempotentHint']);
 });
+
+test('the server offers changing and deleting a calendar item, marked so that Claude asks first', function (string $tool) {
+    CalendarCockpitServer::actingAs(User::factory()->create())
+        ->tools()
+        ->assertRegistered($tool);
+
+    expect((new $tool)->toArray()['annotations'])
+        ->toMatchArray(['destructiveHint' => true])
+        ->not->toHaveKey('readOnlyHint');
+})->with([ChangeCalendarItem::class, DeleteCalendarItem::class]);

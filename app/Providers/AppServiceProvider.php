@@ -68,7 +68,7 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function configurePassport(): void
     {
-        Passport::tokensCan([Registrar::OAUTH_SCOPE => 'See your calendar items, categories, sub-categories and flags, and add calendar items']);
+        Passport::tokensCan([Registrar::OAUTH_SCOPE => 'See your calendar items, categories, sub-categories and flags, and add, change and delete calendar items']);
 
         // Claude gives up on renewing a token after 30 seconds, and the live site can
         // take longer than that to start up from zero. A renewal it gave up on still
